@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [v1.11.1] - 2026-11-29
+
+### Fixed
+
+- Fixed photo-gallery accessible names and provider-link touch targets.
+
 ## [v1.11.0] - 2026-11-29
 
 ### Added
