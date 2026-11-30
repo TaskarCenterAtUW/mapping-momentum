@@ -1,6 +1,7 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "type": "event",
+  "redact_note_content": true,
   "id": "2026-10-02-mr-marymoor-village",
   "name": "Move Redmond: Marymoor Village Walk & Talk",
   "date": "2026-10-02",

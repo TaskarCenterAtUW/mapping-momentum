@@ -154,6 +154,83 @@ def test_generate_all_uses_sibling_versioned_output_roots(
     assert anonymized_series_ids == [["sample", "all"]]
 
 
+def test_anonymized_event_and_aggregate_redact_configured_note_text(
+    tmp_path: Path,
+) -> None:
+    """Redact only anonymized outputs while retaining full aggregate content."""
+    from mm.outputs.aggregate import aggregate_reports
+    from mm.outputs.html_report import render_aggregate_report
+    from mm.outputs.json_stats import write_stats
+    from mm.outputs.quest_answer_log import write_quest_answer_log
+
+    event_id = "2026-01-01-sample-redact"
+    config: dict[str, Any] = {
+        "id": event_id,
+        "name": "Sample Redaction Event",
+        "redact_note_content": True,
+        "activities": [{"id": "walkabout"}],
+    }
+    full_root = tmp_path / "full"
+    anonymized_root = tmp_path / "anonymized"
+    stats: dict[str, Any] = {
+        "source_type": "workspace",
+        "event_id": event_id,
+        "event_name": config["name"],
+        "activity_id": "walkabout",
+        "activity_label": "Walkabout",
+        "window_start": "2026-01-01T10:00:00+00:00",
+        "window_end": "2026-01-01T11:00:00+00:00",
+        "changeset_count": 0,
+        "note_count": 1,
+        "contributor_count": 1,
+        "contributors_breakdown": [{"user": "alice", "count": 1, "photo_count": 0}],
+        "contributions_by_user": [
+            {"user": "alice", "quest_answer_count": 0, "note_count": 1}
+        ],
+        "quest_type_breakdown": [],
+        "features_created": [],
+        "markers": [
+            {
+                "id": 19,
+                "kind": "note",
+                "lat": 47.6,
+                "lon": -122.3,
+                "user": "alice",
+                "text": "Sensitive participant name",
+                "versions": [],
+            }
+        ],
+        "redact_note_content": True,
+    }
+    stats_path = write_stats(stats, full_root, event_id, "walkabout")
+    write_quest_answer_log([], full_root, event_id, "walkabout")
+
+    generate_all._render_anonymized_event(config, full_root, anonymized_root)
+
+    anonymized_stats_path = (
+        anonymized_root / "events" / event_id / "walkabout" / "stats.json"
+    )
+    anonymized_stats = generate_all.read_json(anonymized_stats_path)
+    assert anonymized_stats["markers"][0]["text"] == "(Note content hidden.)"
+    assert anonymized_stats["markers"][0]["lat"] == 47.6
+    assert anonymized_stats["markers"][0]["lon"] == -122.3
+    assert anonymized_stats["markers"][0]["id"] == 19
+    assert "Sensitive participant name" not in (
+        anonymized_root / "events" / event_id / "walkabout" / "index.html"
+    ).read_text(encoding="utf-8")
+    full_stats = generate_all.read_json(stats_path)
+    assert full_stats["markers"][0]["text"] == "Sensitive participant name"
+
+    full_aggregate = aggregate_reports([stats_path])
+    assert full_aggregate["markers"][0]["text"] == "Sensitive participant name"
+    assert full_aggregate["events"][0]["redact_note_content"] is True
+    anonymized_aggregate = generate_all.anonymize_stats(full_aggregate)
+    aggregate_html = render_aggregate_report(anonymized_aggregate)
+    assert anonymized_aggregate["markers"][0]["text"] == "(Note content hidden.)"
+    assert "Sensitive participant name" not in aggregate_html
+    assert "Note content hidden." in aggregate_html
+
+
 def test_all_aggregate_includes_configs_without_a_series(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

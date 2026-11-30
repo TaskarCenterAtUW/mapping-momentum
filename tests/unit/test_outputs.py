@@ -410,6 +410,74 @@ def test_anonymize_stats_redacts_names_consistently_without_mutating_input() -> 
     assert anonymize_stats(anonymized) == anonymized
 
 
+def test_anonymize_stats_can_redact_note_content_without_removing_markers() -> None:
+    """Hide note text while preserving map marker identity and location."""
+    from mm.outputs.anonymize import NOTE_CONTENT_PLACEHOLDER
+
+    stats: dict[str, Any] = {
+        "markers": [
+            {
+                "id": 73,
+                "kind": "note",
+                "lat": 47.61,
+                "lon": -122.33,
+                "text": "A participant name in the note",
+                "user": "alice",
+            },
+            {
+                "id": 74,
+                "kind": "quest",
+                "lat": 47.62,
+                "lon": -122.34,
+                "text": "alice answered a question",
+                "user": "alice",
+            },
+        ]
+    }
+
+    anonymized = anonymize_stats(stats, redact_note_content=True)
+
+    assert len(anonymized["markers"]) == 2
+    assert anonymized["markers"][0]["text"] == NOTE_CONTENT_PLACEHOLDER
+    assert anonymized["markers"][0]["id"] == 73
+    assert anonymized["markers"][0]["lat"] == 47.61
+    assert anonymized["markers"][0]["lon"] == -122.33
+    assert anonymized["markers"][1]["text"] == "Participant 1 answered a question"
+    assert stats["markers"][0]["text"] == "A participant name in the note"
+
+
+def test_anonymize_stats_uses_redaction_metadata_by_default() -> None:
+    """Apply event redaction metadata carried into aggregate reports."""
+    stats: dict[str, Any] = {
+        "events": [
+            {"event_id": "redact-event", "redact_note_content": True},
+            {"event_id": "keep-event", "redact_note_content": False},
+        ],
+        "markers": [
+            {
+                "event_id": "redact-event",
+                "kind": "note",
+                "text": "private note",
+                "lat": 47.6,
+                "lon": -122.3,
+            },
+            {
+                "event_id": "keep-event",
+                "kind": "note",
+                "text": "alice's note",
+                "lat": 47.6,
+                "lon": -122.3,
+            },
+        ],
+    }
+
+    anonymized = anonymize_stats(stats)
+
+    assert anonymized["markers"][0]["text"] == "(Note content hidden.)"
+    assert anonymized["markers"][1]["text"] == "alice's note"
+    assert len(anonymized["markers"]) == 2
+
+
 # ---------------------------------------------------------------------------
 # write_stats
 # ---------------------------------------------------------------------------

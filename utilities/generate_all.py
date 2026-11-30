@@ -158,7 +158,10 @@ def _render_anonymized_event(
             raise ValueError(f"event stats must be a JSON object: {stats_path}")
         stats_with_log = dict(stats)
         stats_with_log["quest_answer_log"] = _read_answer_log(log_path)
-        anonymized_stats = anonymize_stats(stats_with_log)
+        anonymized_stats = anonymize_stats(
+            stats_with_log,
+            redact_note_content=config.get("redact_note_content", False),
+        )
         anonymized_log = cast(
             list[QuestAnswerLogRow], anonymized_stats.pop("quest_answer_log", [])
         )
@@ -238,6 +241,20 @@ def _write_non_anonymized_aggregate(
         _series_stats_paths(entries, full_output_root),
         title=title,
     )
+    redact_by_event = {
+        config["id"]: config.get("redact_note_content", False) is True
+        for _, config in entries
+    }
+    for event in stats.get("events", []):
+        if not _is_json_object(event):
+            continue
+        event_id = event.get("event_id")
+        if event_id not in redact_by_event:
+            continue
+        if redact_by_event[event_id]:
+            event["redact_note_content"] = True
+        else:
+            event.pop("redact_note_content", None)
     html = render_aggregate_report(stats)
     write_aggregate_report(
         stats,

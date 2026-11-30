@@ -7,7 +7,8 @@ authoritative source.
 
 v1.1 adds quest_definition_url (required per workspace activity, enforced by
 the loader), quest_definition_retrieval_date (optional metadata), report
-(optional display overrides), and optional report media/content fields.
+(optional display overrides), and optional report media/content fields. v1.2
+adds the optional event-level redact_note_content setting.
 """
 
 import re
@@ -23,7 +24,7 @@ SLUG_PATTERN = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
 # ---------------------------------------------------------------------------
 # Supported schema versions and config types
 # ---------------------------------------------------------------------------
-SUPPORTED_SCHEMA_VERSIONS = {"1.1"}
+SUPPORTED_SCHEMA_VERSIONS = {"1.1", "1.2"}
 SUPPORTED_CONFIG_TYPES = {"event"}  # v1 only; "project" is future
 
 # ---------------------------------------------------------------------------
@@ -119,7 +120,7 @@ WORKSPACE_ACTIVITY_SCHEMA: dict[str, Any] = {
 
 
 # ---------------------------------------------------------------------------
-# v1.1 optional top-level objects
+# v1.1 and v1.2 optional top-level objects
 # ---------------------------------------------------------------------------
 
 REPORT_SCHEMA: dict[str, Any] = {
@@ -274,6 +275,20 @@ EVENT_CONFIG_SCHEMA: dict[str, Any] = {
     "type": "object",
     "required": ["schema_version", "type", "id", "name", "date", "activities"],
     "additionalProperties": False,
+    "allOf": [
+        {
+            "if": {
+                "properties": {"schema_version": {"const": "1.1"}},
+                "required": ["schema_version"],
+            },
+            "then": {
+                "not": {"required": ["redact_note_content"]},
+                "properties": {
+                    "redact_note_content": False,
+                },
+            },
+        }
+    ],
     "properties": {
         "schema_version": {
             "type": "string",
@@ -299,12 +314,19 @@ EVENT_CONFIG_SCHEMA: dict[str, Any] = {
             "type": "boolean",
             "description": "Include this event and its reports in publication inputs.",
         },
+        "redact_note_content": {
+            "type": "boolean",
+            "description": (
+                "Available in schema 1.2. Replace note text with a placeholder "
+                "in anonymized reports. Note markers and locations remain visible."
+            ),
+        },
         "activities": {
             "type": "array",
             "minItems": 1,
             "items": ACTIVITY_SCHEMA,
         },
-        # New in v1.1 — optional in both versions.
+        # Optional in both supported schema versions.
         "report": REPORT_SCHEMA,
         "showcase_photos": {
             "type": "array",
