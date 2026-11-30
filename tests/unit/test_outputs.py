@@ -856,6 +856,8 @@ def test_render_report_gallery_photo_controls_overlay_image() -> None:
     ) in marker_style.group(1)
     assert provider_style is not None
     assert "right: 0.35rem;" in provider_style
+    assert "min-height: 24px;" in provider_style
+    assert "display: flex;" in provider_style
     assert "color: var(--mm-text);" in provider_style
     assert locate_style is not None
     assert "top: 0.3rem;" in locate_style.group(1)
@@ -863,6 +865,8 @@ def test_render_report_gallery_photo_controls_overlay_image() -> None:
     assert "providerLink.textContent = photo.provider;" in html
     assert "locateButton.innerHTML = mapPinIcon();" in html
     assert "providerLink.textContent = 'View on ' + photo.provider;" not in html
+    assert "image.alt = photo.caption;" in html
+    assert "button.setAttribute('aria-label', 'View '" not in html
     assert ".location-photo-image[hidden]" in html
 
 
