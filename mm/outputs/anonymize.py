@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any, TypeGuard
 
+NOTE_CONTENT_PLACEHOLDER = "(Note content hidden.)"
+
 
 def _is_report_object(value: Any) -> TypeGuard[dict[str, Any]]:
     """Return whether *value* is a report mapping."""
@@ -16,14 +18,32 @@ def _is_report_list(value: Any) -> TypeGuard[list[Any]]:
     return isinstance(value, list)
 
 
-def anonymize_stats(stats: dict[str, Any]) -> dict[str, Any]:
-    """Return report stats with participant names replaced by stable labels.
+def anonymize_stats(
+    stats: dict[str, Any],
+    *,
+    redact_note_content: bool | None = None,
+) -> dict[str, Any]:
+    """Return report stats with identities anonymized and optional note redaction.
 
     Contributor usernames, marker authors and edit histories, quote
     attributions, and quest-answer-log submitters share labels in the order
     they first appear. Known names are also replaced at whole-word boundaries
-    in note, quote, and quest-answer text.
+    in note, quote, and quest-answer text unless the note content is redacted.
+    Redaction replaces only note text; marker presence and location are retained.
     """
+    redact_event_ids: set[str] = set()
+    if redact_note_content is None:
+        redact_note_content = stats.get("redact_note_content") is True
+        events = stats.get("events")
+        if _is_report_list(events):
+            redact_event_ids = {
+                event["event_id"]
+                for event in events
+                if _is_report_object(event)
+                and event.get("redact_note_content") is True
+                and isinstance(event.get("event_id"), str)
+            }
+
     labels: dict[str, str] = {}
     used_numbers: set[int] = set()
     next_number = 1
@@ -164,7 +184,16 @@ def anonymize_stats(stats: dict[str, Any]) -> dict[str, Any]:
             if "user" in item:
                 item["user"] = label_for(item["user"])
             if "text" in item:
-                item["text"] = replace_known_names(item["text"])
+                marker_event_id = marker.get("event_id")
+                should_redact = marker.get("kind") == "note" and (
+                    redact_note_content is True
+                    or marker.get("redact_note_content") is True
+                    or marker_event_id in redact_event_ids
+                )
+                if should_redact:
+                    item["text"] = NOTE_CONTENT_PLACEHOLDER
+                else:
+                    item["text"] = replace_known_names(item["text"])
 
             versions = marker.get("versions")
             if _is_report_list(versions):

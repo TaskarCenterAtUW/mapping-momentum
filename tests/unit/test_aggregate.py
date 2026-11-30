@@ -13,6 +13,7 @@ import pytest
 from example.run_offline import run_offline
 from mm.cli import run_cli
 from mm.outputs.aggregate import aggregate_reports
+from mm.outputs.anonymize import anonymize_stats
 from mm.outputs.html_report import render_aggregate_report
 from mm.outputs.json_stats import build_stats
 from mm.sources.base import Element, SourceResult
@@ -214,6 +215,50 @@ def test_aggregate_reports_merges_contributor_and_sums_quest_answers(
         "Event Two",
     ]
     assert aggregate["markers"][0]["event_name"] == "Event One"
+
+
+def test_aggregate_preserves_note_redaction_policy_without_changing_full_text(
+    tmp_path: Path,
+) -> None:
+    """Carry event redaction policy to anonymized markers, retaining full stats."""
+    stats = _report_stats(
+        "redact-event",
+        "Redact Event",
+        start="2026-01-20T00:00:00+00:00",
+        quest_answers=1,
+        notes=1,
+        contributions=[{"user": "alice", "quest_answer_count": 1, "note_count": 1}],
+    )
+    note_marker = {
+        "id": 50,
+        "kind": "note",
+        "lat": 47.6,
+        "lon": -122.3,
+        "user": "alice",
+        "text": "Sensitive participant name",
+        "versions": [],
+    }
+    stats["markers"].append(note_marker)
+    stats["redact_note_content"] = True
+    stats_path = _write_report(tmp_path / "redact-event", stats)
+
+    full_aggregate = aggregate_reports([stats_path])
+    anonymized_aggregate = anonymize_stats(full_aggregate)
+    anonymized_note = next(
+        marker for marker in anonymized_aggregate["markers"] if marker["kind"] == "note"
+    )
+
+    assert (
+        next(
+            marker for marker in full_aggregate["markers"] if marker["kind"] == "note"
+        )["text"]
+        == "Sensitive participant name"
+    )
+    assert anonymized_note["text"] == "(Note content hidden.)"
+    assert anonymized_note["lat"] == 47.6
+    assert anonymized_note["lon"] == -122.3
+    assert anonymized_note["id"] == 50
+    assert full_aggregate["events"][0]["redact_note_content"] is True
 
 
 def test_aggregate_reports_accepts_generated_offline_reports(tmp_path: Path) -> None:

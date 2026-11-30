@@ -60,6 +60,7 @@ def run_activity(
     access_token: str,
     dry_run: bool = False,
     anonymize: bool = False,
+    redact_note_content: bool = False,
     include_quest_answer_log: bool = False,
 ) -> dict[str, Any]:
     """Fetch, enrich, measure, and optionally write one activity report.
@@ -140,6 +141,8 @@ def run_activity(
     stats["event_id"] = config["id"]
     stats["event_name"] = config.get("name") or config["id"]
     stats["activity_label"] = activity.get("label") or activity_id
+    if redact_note_content:
+        stats["redact_note_content"] = True
     if include_quest_answer_log and not dry_run:
         stats["quest_answer_log"] = build_quest_answer_log_rows(
             histories,

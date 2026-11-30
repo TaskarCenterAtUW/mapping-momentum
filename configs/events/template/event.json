@@ -1,7 +1,8 @@
 {
   "_comment": "Copy this directory and rename it to <YYYY-MM-DD-org-event>. Remove this _comment field before use.",
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "type": "event",
+  "redact_note_content": false,
   "id": "YYYY-MM-DD-org-event",
   "name": "Your Event Name",
   "date": "YYYY-MM-DD",

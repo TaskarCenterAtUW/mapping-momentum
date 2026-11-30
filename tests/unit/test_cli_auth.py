@@ -77,11 +77,11 @@ def _stub_event_command(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     config: dict[str, Any],
-) -> tuple[Path, list[tuple[str, str, bool, bool]]]:
+) -> tuple[Path, list[tuple[str, str, bool, bool, bool]]]:
     """Stub config loading and activity execution for the public CLI."""
     event_path = tmp_path / "event.json"
     event_path.write_text("{}", encoding="utf-8")
-    runs: list[tuple[str, str, bool, bool]] = []
+    runs: list[tuple[str, str, bool, bool, bool]] = []
 
     def load_event_config(path: Path) -> dict[str, Any]:
         assert path == event_path
@@ -97,11 +97,21 @@ def _stub_event_command(
         access_token = kwargs.get("access_token")
         anonymize = kwargs.get("anonymize")
         include_quest_answer_log = kwargs.get("include_quest_answer_log")
+        redact_note_content = kwargs.get("redact_note_content")
         assert isinstance(activity_id, str)
         assert isinstance(access_token, str)
         assert isinstance(anonymize, bool)
         assert isinstance(include_quest_answer_log, bool)
-        runs.append((activity_id, access_token, anonymize, include_quest_answer_log))
+        assert isinstance(redact_note_content, bool)
+        runs.append(
+            (
+                activity_id,
+                access_token,
+                anonymize,
+                include_quest_answer_log,
+                redact_note_content,
+            )
+        )
         return {"activity_id": activity_id}
 
     monkeypatch.setattr(
@@ -274,7 +284,7 @@ def test_interactive_authentication_hides_password_prompt(
         "TDEI prod password: ",
     ]
     assert credentials == [("prod", "tdei-user", "tdei-password")]
-    assert runs == [("activity-1", "short-lived-token", False, False)]
+    assert runs == [("activity-1", "short-lived-token", False, False, False)]
 
 
 def test_interactive_authentication_refuses_non_terminal(
@@ -326,7 +336,7 @@ def test_environment_credentials_authenticate_without_terminal(
 
     assert result == 0
     assert credentials == [(environment, "tdei-user", " tdei-password ")]
-    assert runs == [("activity-1", "short-lived-token", False, False)]
+    assert runs == [("activity-1", "short-lived-token", False, False, False)]
 
 
 def test_environment_credentials_must_be_set_as_pair(
@@ -436,8 +446,8 @@ def test_event_command_authenticates_once_per_environment(
     assert result == 0
     assert credentials == [("prod", "tdei-user", "tdei-password")]
     assert runs == [
-        ("activity-1", "prod-token", True, True),
-        ("activity-2", "prod-token", True, True),
+        ("activity-1", "prod-token", True, True, False),
+        ("activity-2", "prod-token", True, True, False),
     ]
 
 
@@ -464,6 +474,29 @@ def test_event_parser_accepts_quest_answer_log_flag(
     assert cli.run_cli([*base_args, "--quest-answer-log"]) == 0
     assert cli.run_cli(base_args) == 0
     assert [run[3] for run in runs] == [True, False]
+    assert [run[4] for run in runs] == [False, False]
+
+
+def test_event_parser_forwards_redaction_setting(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Forward the event-level setting into the report pipeline."""
+    config = _event_config("prod")
+    config["redact_note_content"] = True
+    event_path, runs = _stub_event_command(monkeypatch, tmp_path, config)
+    monkeypatch.setenv("MM_TDEI_USERNAME_PROD", "tdei-user")
+    monkeypatch.setenv("MM_TDEI_PASSWORD_PROD", "tdei-password")
+    _mock_noninteractive_terminal(monkeypatch)
+    monkeypatch.setattr(
+        cli,
+        "authenticate",
+        lambda _environment, _username, _password: "prod-token",
+    )
+
+    assert cli.run_cli(["event", "--config", str(event_path), "--dry-run"]) == 0
+
+    assert runs[0][4] is True
 
 
 def test_event_command_rejects_answer_log_with_render_from_stats(
@@ -513,6 +546,90 @@ def test_event_parser_accepts_anonymize_flag(
         assert cli.run_cli([*base_args, option]) == 0
 
     assert [run[2] for run in runs] == [True, True]
+
+
+def test_event_parser_forwards_redact_note_content_flag(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Forward the opt-in CLI flag into the event report pipeline."""
+    event_path, runs = _stub_event_command(monkeypatch, tmp_path, _event_config("prod"))
+    monkeypatch.setenv("MM_TDEI_USERNAME_PROD", "tdei-user")
+    monkeypatch.setenv("MM_TDEI_PASSWORD_PROD", "tdei-password")
+    _mock_noninteractive_terminal(monkeypatch)
+    monkeypatch.setattr(
+        cli,
+        "authenticate",
+        lambda _environment, _username, _password: "prod-token",
+    )
+
+    result = cli.run_cli(
+        [
+            "event",
+            "--config",
+            str(event_path),
+            "--dry-run",
+            "--redact-note-content",
+        ]
+    )
+
+    assert result == 0
+    assert runs[0][4] is True
+
+
+def test_render_from_stats_redacts_note_content_from_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Honor the event redaction policy in anonymized rerendered artifacts."""
+    source_stats: dict[str, Any] = {
+        "activity_id": "walkabout",
+        "markers": [
+            {
+                "id": 12,
+                "kind": "note",
+                "lat": 47.6,
+                "lon": -122.3,
+                "text": "Sensitive note body",
+                "user": "alice",
+            }
+        ],
+    }
+    stats_path = tmp_path / "source-stats.json"
+    stats_path.write_text(json.dumps(source_stats), encoding="utf-8")
+    config: dict[str, Any] = {
+        "id": "sample-event",
+        "name": "Sample Event",
+        "redact_note_content": True,
+        "activities": [{"id": "walkabout", "label": "Walkabout"}],
+    }
+    event_path, _ = _stub_event_command(monkeypatch, tmp_path, config)
+    output_dir = tmp_path / "output"
+
+    result = cli.run_cli(
+        [
+            "event",
+            "--config",
+            str(event_path),
+            "--render-from-stats",
+            str(stats_path),
+            "--output-dir",
+            str(output_dir),
+            "--anonymize",
+        ]
+    )
+
+    assert result == 0
+    rendered_dir = output_dir / "events" / "sample-event" / "walkabout"
+    output_stats = json.loads((rendered_dir / "stats.json").read_text(encoding="utf-8"))
+    html = (rendered_dir / "index.html").read_text(encoding="utf-8")
+    assert output_stats["markers"][0]["text"] == "(Note content hidden.)"
+    assert output_stats["markers"][0]["lat"] == 47.6
+    assert output_stats["markers"][0]["lon"] == -122.3
+    assert len(output_stats["markers"]) == 1
+    assert "Sensitive note body" not in html
+    assert "Note content hidden." in html
+    assert json.loads(stats_path.read_text(encoding="utf-8")) == source_stats
 
 
 def test_render_from_stats_anonymizes_report_and_saved_stats(

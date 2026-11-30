@@ -156,6 +156,41 @@ def test_schema_version_1_0_raises(tmp_path: Path) -> None:
         load_event_config(p)
 
 
+def test_v1_2_config_accepts_redact_note_content(
+    tmp_path: Path,
+) -> None:
+    """Accept the note-redaction policy only with schema version 1.2."""
+    config = _base_config()
+    config["schema_version"] = "1.2"
+    config["redact_note_content"] = True
+    p = _write_config(tmp_path, config)
+
+    loaded = load_event_config(p)
+
+    assert loaded["redact_note_content"] is True
+
+
+def test_v1_1_config_rejects_redact_note_content(tmp_path: Path) -> None:
+    """Require schema 1.2 when note redaction is configured."""
+    config = _base_config()
+    config["redact_note_content"] = True
+    p = _write_config(tmp_path, config)
+
+    with pytest.raises(ConfigError, match="Schema validation failed"):
+        load_event_config(p)
+
+
+def test_redact_note_content_must_be_boolean(tmp_path: Path) -> None:
+    """Reject string values instead of JSON booleans for note redaction."""
+    config = _base_config()
+    config["schema_version"] = "1.2"
+    config["redact_note_content"] = "true"
+    p = _write_config(tmp_path, config)
+
+    with pytest.raises(ConfigError, match="Schema validation failed"):
+        load_event_config(p)
+
+
 def test_wrong_config_type_raises(tmp_path: Path) -> None:
     config = _base_config()
     config["type"] = "project"

@@ -76,6 +76,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Replace participant names with anonymous labels in report output.",
     )
     event_parser.add_argument(
+        "--redact-note-content",
+        action="store_true",
+        help=(
+            "Hide note text in anonymized output; note markers and locations "
+            "remain visible. Overrides the event config for this run."
+        ),
+    )
+    event_parser.add_argument(
         "--quest-answer-log",
         action="store_true",
         help=(
@@ -280,6 +288,10 @@ def _cmd_event(args: argparse.Namespace) -> int:
     # --render-from-stats: re-render HTML from an existing stats.json
     render_from = getattr(args, "render_from_stats", None)
     anonymize = bool(getattr(args, "anonymize", False))
+    redact_note_content = bool(
+        config.get("redact_note_content", False)
+        or getattr(args, "redact_note_content", False)
+    )
     include_quest_answer_log = bool(getattr(args, "quest_answer_log", False))
     if render_from:
         if include_quest_answer_log:
@@ -295,6 +307,7 @@ def _cmd_event(args: argparse.Namespace) -> int:
             output_dir,
             event_id,
             anonymize=anonymize,
+            redact_note_content=redact_note_content,
         )
 
     from mm.pipeline import run_activity
@@ -312,6 +325,7 @@ def _cmd_event(args: argparse.Namespace) -> int:
                 access_token=access_tokens[environment],
                 dry_run=bool(getattr(args, "dry_run", False)),
                 anonymize=anonymize,
+                redact_note_content=redact_note_content,
                 include_quest_answer_log=include_quest_answer_log,
             )
             if getattr(args, "dry_run", False):
@@ -563,6 +577,7 @@ def _render_from_stats(
     event_id: str,
     *,
     anonymize: bool = False,
+    redact_note_content: bool = False,
 ) -> int:
     """Render index.html from an existing stats.json file.
 
@@ -592,7 +607,10 @@ def _render_from_stats(
     if anonymize:
         from mm.outputs.anonymize import anonymize_stats
 
-        stats = anonymize_stats(stats)
+        stats = anonymize_stats(
+            stats,
+            redact_note_content=redact_note_content,
+        )
 
     activity_id_value = stats.get("activity_id", "")
     if not isinstance(activity_id_value, str):

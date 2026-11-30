@@ -94,6 +94,8 @@ def run_offline(
     stats["event_id"] = config["id"]
     stats["event_name"] = config.get("name") or config["id"]
     stats["activity_label"] = activity.get("label") or activity["id"]
+    if config.get("redact_note_content", False):
+        stats["redact_note_content"] = True
     if anonymize:
         stats = anonymize_stats(stats)
 

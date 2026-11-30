@@ -78,7 +78,7 @@ mapping-momentum event --config configs/events/2026-01-20-nda-vancouver `
 
 The CSV records each changed quest tag as a row, including its human-readable question and answer, raw tag values, previous answer, submitter, submission time, changeset, OSM element, event, activity, and workspace. It includes choice-based and free-text questions, and records cleared answers with the previous value. Raw tag values are retained in JSON-encoded columns, and formula-like text cells are escaped for safe spreadsheet opening. `--dry-run` suppresses CSV output. When used with `--anonymize`, submitter names and known names in answer text are replaced with participant labels. The flag cannot be combined with `--render-from-stats`, which does not fetch the complete Workspace version history.
 
-Add `--anonymize` (or `-a`) to replace contributor names, map edit-history authors, and quote attributions with labels such as `Participant 1`. The anonymized values are used in both `stats.json` and `index.html`, including `--dry-run` output. Known names are also replaced at whole-word boundaries in note and quote text. When used with `--render-from-stats`, a sanitized copy of `stats.json` and the anonymized HTML are written to the output directory; the input stats file is left unchanged unless it is itself the output file. Review other identifying details in free-form content and images before publication; the option cannot infer names that are not present in structured contributor or quote attribution data.
+Add `--anonymize` (or `-a`) to replace contributor names, map edit-history authors, and quote attributions with labels such as `Participant 1`. The anonymized values are used in both `stats.json` and `index.html`, including `--dry-run` output. Known names are also replaced at whole-word boundaries in note and quote text. Add `"redact_note_content": true` to a schema 1.2 event config, or pass `--redact-note-content` for a one-off run, to replace each note's content with `(Note content hidden.)`; note markers and locations remain. When used with `--render-from-stats`, a sanitized copy of `stats.json` and the anonymized HTML are written to the output directory; the input stats file is left unchanged unless it is itself the output file. Review other identifying details in free-form content and images before publication.
 
 ### Regenerate all configured reports
 
@@ -90,7 +90,7 @@ python utilities/generate_all.py
 
 The utility skips the template config and writes full and anonymized event reports, quest-answer logs, per-series aggregates, and an `all` aggregate across published events under `local-output/v<project-version>/`. It uses configured TDEI credentials or prompts for them. If a live request interrupts a run, pass `--resume` to reuse completed full reports and logs while continuing.
 
-Set `"publish": false` on an event config to exclude that draft from generation, aggregation, publication allowlisting, and the public index. The default is `true`.
+Set `"publish": false` on an event config to exclude that draft from generation, aggregation, publication allowlisting, and the public index. The default is `true`. Event schema version 1.2 also supports the optional boolean `"redact_note_content"`; when true, anonymized reports and aggregates replace each note's text with `(Note content hidden.)` while retaining the note marker and location. Full reports and aggregates keep the original note text. The default is `false` when omitted.
 
 ### Aggregate reports
 

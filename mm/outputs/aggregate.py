@@ -400,6 +400,8 @@ def aggregate_reports(
                 "contributor_count": len(user_contributions),
             }
         )
+        if stats.get("redact_note_content") is True:
+            events[-1]["redact_note_content"] = True
         total_quest_answers += quest_answers
         total_reported_changesets += reported_changesets
         total_notes += notes
@@ -465,6 +467,8 @@ def aggregate_reports(
             aggregate_marker["event_id"] = event_id
             aggregate_marker["event_name"] = event_name
             aggregate_marker["activity_label"] = activity_label
+            if stats.get("redact_note_content") is True:
+                aggregate_marker["redact_note_content"] = True
             all_markers.append(aggregate_marker)
 
     events.sort(

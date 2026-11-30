@@ -26,6 +26,7 @@ def test_run_activity_uses_provided_access_token(
     config: dict[str, Any] = {
         "_event_dir": event_dir,
         "id": "sample-event",
+        "redact_note_content": True,
     }
     activity: dict[str, Any] = {
         "id": "walkabout",
@@ -47,6 +48,10 @@ def test_run_activity_uses_provided_access_token(
         "contributors_breakdown": [{"user": "alice", "count": 1, "photo_count": 0}],
         "markers": [
             {
+                "id": 7,
+                "kind": "note",
+                "lat": 47.6,
+                "lon": -122.3,
                 "user": "alice",
                 "versions": [{"user": "alice"}],
                 "text": "Note from alice",
@@ -174,14 +179,20 @@ def test_run_activity_uses_provided_access_token(
         output_dir=tmp_path / "output",
         access_token="stage-access-token",
         anonymize=True,
+        redact_note_content=True,
         include_quest_answer_log=True,
     )
 
     assert stats["contributors_breakdown"][0]["user"] == "Participant 1"
     assert stats["markers"][0]["user"] == "Participant 1"
     assert stats["markers"][0]["versions"][0]["user"] == "Participant 1"
-    assert stats["markers"][0]["text"] == "Note from Participant 1"
+    assert stats["markers"][0]["text"] == "(Note content hidden.)"
+    assert stats["markers"][0]["lat"] == 47.6
+    assert stats["markers"][0]["lon"] == -122.3
+    assert stats["redact_note_content"] is True
     assert raw_stats["contributors_breakdown"][0]["user"] == "alice"
+    assert raw_stats["markers"][0]["text"] == "Note from alice"
+    assert raw_stats.get("redact_note_content") is True
     output_dir = tmp_path / "output" / "events" / "sample-event" / "walkabout"
     saved_stats = output_dir / "stats.json"
     saved_html = output_dir / "index.html"
@@ -190,6 +201,8 @@ def test_run_activity_uses_provided_access_token(
     assert "question" in saved_answer_log.read_text(encoding="utf-8").splitlines()[0]
     assert "alice" not in saved_stats.read_text(encoding="utf-8")
     assert "Participant 1" in saved_html.read_text(encoding="utf-8")
+    assert "Note content hidden." in saved_html.read_text(encoding="utf-8")
+    assert "alice" not in saved_stats.read_text(encoding="utf-8")
     assert request_calls == [
         ("bbox", "stage", 931, "stage-access-token"),
         ("map", "stage", 931, "stage-access-token"),
