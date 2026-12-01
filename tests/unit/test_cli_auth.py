@@ -52,6 +52,16 @@ def _mock_noninteractive_terminal(
     return stdin, stdout, stderr
 
 
+def _fake_prod_authenticate(environment: str, username: str, password: str) -> str:
+    """Validate test credentials and return a fake production token."""
+    assert (environment, username, password) == (
+        "prod",
+        "tdei-user",
+        "tdei-password",
+    )
+    return "prod-token"
+
+
 def _unexpected_prompt(_: str) -> str:
     """Fail if environment-based authentication tries to prompt."""
     raise AssertionError("Environment credentials must not prompt.")
@@ -488,11 +498,7 @@ def test_event_parser_forwards_redaction_setting(
     monkeypatch.setenv("MM_TDEI_USERNAME_PROD", "tdei-user")
     monkeypatch.setenv("MM_TDEI_PASSWORD_PROD", "tdei-password")
     _mock_noninteractive_terminal(monkeypatch)
-    monkeypatch.setattr(
-        cli,
-        "authenticate",
-        lambda _environment, _username, _password: "prod-token",
-    )
+    monkeypatch.setattr(cli, "authenticate", _fake_prod_authenticate)
 
     assert cli.run_cli(["event", "--config", str(event_path), "--dry-run"]) == 0
 
@@ -532,15 +538,7 @@ def test_event_parser_accepts_anonymize_flag(
     monkeypatch.setenv("MM_TDEI_PASSWORD_PROD", "tdei-password")
     _mock_noninteractive_terminal(monkeypatch)
 
-    def fake_authenticate(environment: str, username: str, password: str) -> str:
-        assert (environment, username, password) == (
-            "prod",
-            "tdei-user",
-            "tdei-password",
-        )
-        return "prod-token"
-
-    monkeypatch.setattr(cli, "authenticate", fake_authenticate)
+    monkeypatch.setattr(cli, "authenticate", _fake_prod_authenticate)
     base_args = ["event", "--config", str(event_path), "--dry-run"]
     for option in ("--anonymize", "-a"):
         assert cli.run_cli([*base_args, option]) == 0
@@ -557,11 +555,7 @@ def test_event_parser_forwards_redact_note_content_flag(
     monkeypatch.setenv("MM_TDEI_USERNAME_PROD", "tdei-user")
     monkeypatch.setenv("MM_TDEI_PASSWORD_PROD", "tdei-password")
     _mock_noninteractive_terminal(monkeypatch)
-    monkeypatch.setattr(
-        cli,
-        "authenticate",
-        lambda _environment, _username, _password: "prod-token",
-    )
+    monkeypatch.setattr(cli, "authenticate", _fake_prod_authenticate)
 
     result = cli.run_cli(
         [

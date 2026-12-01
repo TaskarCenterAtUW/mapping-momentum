@@ -88,7 +88,7 @@ def test_setup_environment_stops_if_dependency_sync_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Do not install Chromium if the locked environment sync fails."""
-    calls: list[tuple[str, ...]] = []
+    calls: list[tuple[tuple[str, ...], Path, bool]] = []
 
     def fail_command(
         command: tuple[str, ...],
@@ -96,7 +96,7 @@ def test_setup_environment_stops_if_dependency_sync_fails(
         cwd: Path,
         check: bool,
     ) -> None:
-        calls.append(command)
+        calls.append((command, cwd, check))
         raise subprocess.CalledProcessError(1, command)
 
     monkeypatch.setattr(initial_setup.subprocess, "run", fail_command)
@@ -107,7 +107,9 @@ def test_setup_environment_stops_if_dependency_sync_fails(
     ):
         initial_setup.setup_environment(tmp_path)
 
-    assert calls == [("uv", "sync", "--locked", "--group", "dev")]
+    assert calls == [
+        (("uv", "sync", "--locked", "--group", "dev"), tmp_path.resolve(), True)
+    ]
 
 
 def test_setup_environment_reports_missing_uv(
@@ -122,6 +124,8 @@ def test_setup_environment_reports_missing_uv(
         cwd: Path,
         check: bool,
     ) -> None:
+        assert cwd == tmp_path.resolve()
+        assert check is True
         raise FileNotFoundError(command[0])
 
     monkeypatch.setattr(initial_setup.subprocess, "run", missing_command)

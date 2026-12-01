@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 import mm.cli as cli
 
 
@@ -25,7 +27,7 @@ def _event_config(event_dir: Path, urls: tuple[str, ...]) -> dict[str, Any]:
 
 def test_capture_quests_writes_one_shared_event_cache(
     tmp_path: Path,
-    monkeypatch: Any,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Capture one shared definition and stamp each using activity."""
     event_json = tmp_path / "event.json"
@@ -34,18 +36,24 @@ def test_capture_quests_writes_one_shared_event_cache(
     captures: list[tuple[str, Path]] = []
     stamps: list[tuple[Path, str, str]] = []
 
-    monkeypatch.setattr("mm.config.loader.load_event_config", lambda _: config)
+    def load_config(path: str | Path) -> dict[str, Any]:
+        assert Path(path) == event_json
+        return config
+
+    monkeypatch.setattr("mm.config.loader.load_event_config", load_config)
 
     def capture(url: str, dest: Path) -> str:
         captures.append((url, dest))
         return "2026-06-10T22:00:00Z"
 
     monkeypatch.setattr("mm.quests.capture.capture_quest_definition", capture)
+
+    def record_stamp(path: Path, activity_id: str, retrieved: str) -> None:
+        stamps.append((path, activity_id, retrieved))
+
     monkeypatch.setattr(
         "mm.quests.capture.stamp_retrieval_date",
-        lambda path, activity_id, retrieved: stamps.append(
-            (path, activity_id, retrieved)
-        ),
+        record_stamp,
     )
 
     assert cli.run_cli(["capture-quests", "--config", str(event_json)]) == 0
@@ -62,8 +70,8 @@ def test_capture_quests_writes_one_shared_event_cache(
 
 def test_capture_quests_rejects_multiple_unique_definitions(
     tmp_path: Path,
-    monkeypatch: Any,
-    capsys: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Refuse to overwrite one event cache with different quest definitions."""
     event_json = tmp_path / "event.json"
@@ -74,10 +82,19 @@ def test_capture_quests_rejects_multiple_unique_definitions(
     )
     captures: list[tuple[str, Path]] = []
 
-    monkeypatch.setattr("mm.config.loader.load_event_config", lambda _: config)
+    def load_config(path: str | Path) -> dict[str, Any]:
+        assert Path(path) == event_json
+        return config
+
+    monkeypatch.setattr("mm.config.loader.load_event_config", load_config)
+
+    def capture(url: str, dest: Path) -> str:
+        captures.append((url, dest))
+        return "2026-06-10T22:00:00Z"
+
     monkeypatch.setattr(
         "mm.quests.capture.capture_quest_definition",
-        lambda url, dest: captures.append((url, dest)) or "2026-06-10T22:00:00Z",
+        capture,
     )
 
     assert cli.run_cli(["capture-quests", "--config", str(event_json)]) == 1

@@ -66,17 +66,18 @@ def test_generate_all_uses_sibling_versioned_output_roots(
     )
 
     full_root = tmp_path / "local-output" / "v1.2.3" / "full"
-    for config_path, config in configs:
+    for _, config in configs:
         for activity in config["activities"]:
             stats_path = (
                 full_root / "events" / config["id"] / activity["id"] / "stats.json"
             )
             stats_path.parent.mkdir(parents=True, exist_ok=True)
             stats_path.write_text("{}\n", encoding="utf-8")
-    aggregate_configs = [
+    aggregate_configs: list[generate_all.AggregateConfig] = [
         {
             "id": "sample",
             "title": "SAMPLE Aggregate Contribution Report",
+            "path": tmp_path / "configs" / "aggregates" / "sample.json",
             "reports": [
                 {
                     "event_id": config["id"],
@@ -90,6 +91,7 @@ def test_generate_all_uses_sibling_versioned_output_roots(
         {
             "id": "all",
             "title": "All Events Aggregate Contribution Report",
+            "path": tmp_path / "configs" / "aggregates" / "all.json",
             "reports": [
                 {
                     "event_id": config["id"],
@@ -101,10 +103,19 @@ def test_generate_all_uses_sibling_versioned_output_roots(
             ],
         },
     ]
+
+    def discover_aggregate_configs(
+        config_root: Path,
+        event_configs: list[generate_all.EventConfig],
+    ) -> list[generate_all.AggregateConfig]:
+        assert config_root == tmp_path / "configs" / "aggregates"
+        assert event_configs == configs
+        return aggregate_configs
+
     monkeypatch.setattr(
         generate_all,
         "_discover_aggregate_configs",
-        lambda _path, _configs: aggregate_configs,
+        discover_aggregate_configs,
     )
     aggregate_titles: list[str] = []
     aggregate_calls: list[tuple[list[Path], str]] = []
@@ -265,7 +276,11 @@ def test_anonymized_event_and_aggregate_redact_configured_note_text(
     stats_path = write_stats(stats, full_root, event_id, "aviv-scoutroute")
     write_quest_answer_log([], full_root, event_id, "aviv-scoutroute")
 
-    generate_all._render_anonymized_event(config, full_root, anonymized_root)
+    generate_all._render_anonymized_event(  # type: ignore[reportPrivateUsage]
+        config,
+        full_root,
+        anonymized_root,
+    )
 
     anonymized_stats_path = (
         anonymized_root / "events" / event_id / "aviv-scoutroute" / "stats.json"
@@ -298,7 +313,7 @@ def test_explicit_aggregate_configs_preserve_report_order(
     """Aggregate only the configured reports, in their configured order."""
     config_root = tmp_path / "configs" / "aggregates"
     config_root.mkdir(parents=True)
-    aggregate_config = {
+    aggregate_config: dict[str, Any] = {
         "id": "custom",
         "title": "Custom Aggregate",
         "reports": [
@@ -325,7 +340,10 @@ def test_explicit_aggregate_configs_preserve_report_order(
         ),
     ]
 
-    configs = generate_all._discover_aggregate_configs(config_root, event_configs)
+    configs = generate_all._discover_aggregate_configs(  # type: ignore[reportPrivateUsage]
+        config_root,
+        event_configs,
+    )
     assert [report["event_id"] for report in configs[0]["reports"]] == [
         "second-event",
         "first-event",
@@ -348,20 +366,37 @@ def test_explicit_aggregate_configs_preserve_report_order(
 
     written_ids: list[str] = []
     monkeypatch.setattr(generate_all, "aggregate_reports", aggregate_reports)
+
+    def render_aggregate_report(stats: dict[str, Any]) -> str:
+        assert stats == {"events": [], "title": "Custom Aggregate"}
+        return "<html></html>"
+
+    def write_aggregate_report(
+        stats: dict[str, Any],
+        html: str,
+        output_root: Path,
+        report_id: str,
+    ) -> None:
+        assert stats == {"events": [], "title": "Custom Aggregate"}
+        assert html == "<html></html>"
+        assert output_root == full_root / "events"
+        written_ids.append(report_id)
+
     monkeypatch.setattr(
         generate_all,
         "render_aggregate_report",
-        lambda _stats: "<html></html>",
+        render_aggregate_report,
     )
     monkeypatch.setattr(
         generate_all,
         "write_aggregate_report",
-        lambda _stats, _html, _output, report_id: written_ids.append(report_id),
+        write_aggregate_report,
     )
 
-    assert generate_all._generate_non_anonymized_aggregates(configs, full_root) == [
-        "custom"
-    ]
+    assert generate_all._generate_non_anonymized_aggregates(  # type: ignore[reportPrivateUsage]
+        configs,
+        full_root,
+    ) == ["custom"]
     assert calls == [(report_paths, "Custom Aggregate")]
     assert written_ids == ["custom"]
 
@@ -390,7 +425,7 @@ def test_aggregate_config_rejects_missing_or_unpublished_events(
     )
 
     with pytest.raises(ValueError, match="unknown or unpublished event"):
-        generate_all._discover_aggregate_configs(
+        generate_all._discover_aggregate_configs(  # type: ignore[reportPrivateUsage]
             config_root,
             [],
         )
@@ -424,7 +459,10 @@ def test_aggregate_config_rejects_duplicate_report_references(
     ]
 
     with pytest.raises(ValueError, match="duplicate report"):
-        generate_all._discover_aggregate_configs(config_root, event_configs)
+        generate_all._discover_aggregate_configs(  # type: ignore[reportPrivateUsage]
+            config_root,
+            event_configs,
+        )
 
 
 def test_configured_aggregate_fails_if_source_stats_are_missing(
@@ -449,7 +487,10 @@ def test_configured_aggregate_fails_if_source_stats_are_missing(
     }
 
     with pytest.raises(FileNotFoundError, match="missing configured source reports"):
-        generate_all._aggregate_stats_paths(config, tmp_path)
+        generate_all._aggregate_stats_paths(  # type: ignore[reportPrivateUsage]
+            config,
+            tmp_path,
+        )
 
 
 def test_discovery_excludes_configs_marked_not_for_publication(
@@ -501,16 +542,26 @@ def test_discovery_excludes_configs_marked_not_for_publication(
         record_anonymized_event,
     )
 
+    def discover_no_aggregate_configs(
+        config_root: Path,
+        event_configs: list[generate_all.EventConfig],
+    ) -> list[generate_all.AggregateConfig]:
+        assert config_root == tmp_path / "configs" / "aggregates"
+        assert [config["id"] for _, config in event_configs] == ["public-event"]
+        return []
+
     monkeypatch.setattr(
         generate_all,
         "_discover_aggregate_configs",
-        lambda _path, _configs: [],
+        discover_no_aggregate_configs,
     )
 
     def skip_aggregates(
-        _aggregate_configs: list[generate_all.AggregateConfig],
-        _full_root: Path,
+        aggregate_configs: list[generate_all.AggregateConfig],
+        full_root: Path,
     ) -> list[str]:
+        assert aggregate_configs == []
+        assert full_root == tmp_path / "local-output" / "v1.2.3" / "full"
         return []
 
     monkeypatch.setattr(

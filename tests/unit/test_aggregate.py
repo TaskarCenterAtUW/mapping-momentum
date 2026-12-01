@@ -232,7 +232,7 @@ def test_aggregate_preserves_note_redaction_policy_without_changing_full_text(
         notes=1,
         contributions=[{"user": "alice", "quest_answer_count": 1, "note_count": 1}],
     )
-    note_marker = {
+    note_marker: dict[str, Any] = {
         "id": 50,
         "kind": "note",
         "lat": 47.6,

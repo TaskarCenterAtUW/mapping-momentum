@@ -23,7 +23,10 @@ def test_quest_definition_cache_prefers_event_level_file(tmp_path: Path) -> None
     legacy_cache.parent.mkdir()
     legacy_cache.write_text("{}", encoding="utf-8")
 
-    resolved = pipeline._resolve_quest_definition_cache(tmp_path, "aviv-scoutroute")
+    resolved = pipeline._resolve_quest_definition_cache(  # type: ignore[reportPrivateUsage]
+        tmp_path,
+        "aviv-scoutroute",
+    )
     assert resolved == event_cache
 
 
@@ -34,7 +37,10 @@ def test_quest_definition_cache_falls_back_to_activity_file(tmp_path: Path) -> N
     legacy_cache.write_text("{}", encoding="utf-8")
 
     assert (
-        pipeline._resolve_quest_definition_cache(tmp_path, "aviv-scoutroute")
+        pipeline._resolve_quest_definition_cache(  # type: ignore[reportPrivateUsage]
+            tmp_path,
+            "aviv-scoutroute",
+        )
         == legacy_cache
     )
 
@@ -42,7 +48,10 @@ def test_quest_definition_cache_falls_back_to_activity_file(tmp_path: Path) -> N
 def test_quest_definition_cache_reports_expected_flat_path(tmp_path: Path) -> None:
     """Mention the new cache location when no quest definition exists."""
     with pytest.raises(FileNotFoundError, match="quest-definition.json"):
-        pipeline._resolve_quest_definition_cache(tmp_path, "aviv-scoutroute")
+        pipeline._resolve_quest_definition_cache(  # type: ignore[reportPrivateUsage]
+            tmp_path,
+            "aviv-scoutroute",
+        )
 
 
 def test_run_activity_uses_provided_access_token(

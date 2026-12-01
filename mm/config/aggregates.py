@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 import jsonschema
 
@@ -79,11 +79,14 @@ def load_aggregate_configs(
             raise ValueError(f"{config_path}: reports must be a non-empty array")
         resolved_reports: list[AggregateReport] = []
         seen_reports: set[tuple[str, str]] = set()
-        for index, report in enumerate(reports, start=1):
-            if not isinstance(report, dict) or set(report) != {
-                "event_id",
-                "activity_id",
-            }:
+        for index, report in enumerate(cast(list[Any], reports), start=1):
+            if not isinstance(report, dict):
+                raise ValueError(
+                    f"{config_path}: reports[{index}] must contain only "
+                    "event_id and activity_id"
+                )
+            report = cast(dict[Any, Any], report)
+            if set(report) != {"event_id", "activity_id"}:
                 raise ValueError(
                     f"{config_path}: reports[{index}] must contain only "
                     "event_id and activity_id"
