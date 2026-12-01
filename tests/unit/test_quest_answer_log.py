@@ -99,8 +99,8 @@ def test_build_quest_answer_log_rows_includes_changes_and_metadata() -> None:
         _quest_definition(),
         event_id="sample-event",
         event_name="Sample Event",
-        activity_id="walkabout",
-        activity_label="Walkabout",
+        activity_id="aviv-scoutroute",
+        activity_label="AVIV ScoutRoute",
         workspace_id=931,
     )
 
@@ -108,8 +108,8 @@ def test_build_quest_answer_log_rows_includes_changes_and_metadata() -> None:
     assert rows[0] == {
         "event_id": "sample-event",
         "event_name": "Sample Event",
-        "activity_id": "walkabout",
-        "activity_label": "Walkabout",
+        "activity_id": "aviv-scoutroute",
+        "activity_label": "AVIV ScoutRoute",
         "workspace_id": 931,
         "submitted_by": "alice",
         "submitted_at": "2026-01-20T19:00:00Z",
@@ -164,8 +164,8 @@ def test_build_quest_answer_log_rows_records_cleared_answers() -> None:
         _quest_definition(),
         event_id="sample-event",
         event_name="Sample Event",
-        activity_id="walkabout",
-        activity_label="Walkabout",
+        activity_id="aviv-scoutroute",
+        activity_label="AVIV ScoutRoute",
         workspace_id=931,
     )
 
@@ -196,8 +196,8 @@ def test_write_quest_answer_log_creates_csv_with_quoted_text(
         _quest_definition(),
         event_id="sample-event",
         event_name="Sample Event",
-        activity_id="walkabout",
-        activity_label="Walkabout",
+        activity_id="aviv-scoutroute",
+        activity_label="AVIV ScoutRoute",
         workspace_id=931,
     )
 
@@ -205,7 +205,7 @@ def test_write_quest_answer_log_creates_csv_with_quoted_text(
         rows,
         tmp_path,
         "sample-event",
-        "walkabout",
+        "aviv-scoutroute",
     )
 
     assert destination.name == QUEST_ANSWER_LOG_FILENAME
@@ -235,8 +235,8 @@ def test_write_quest_answer_log_neutralizes_formula_cells(
         _quest_definition(),
         event_id="sample-event",
         event_name="Sample Event",
-        activity_id="walkabout",
-        activity_label="Walkabout",
+        activity_id="aviv-scoutroute",
+        activity_label="AVIV ScoutRoute",
         workspace_id=931,
     )
 
@@ -244,7 +244,7 @@ def test_write_quest_answer_log_neutralizes_formula_cells(
         rows,
         tmp_path,
         "sample-event",
-        "walkabout",
+        "aviv-scoutroute",
     )
 
     with destination.open(encoding="utf-8", newline="") as stream:
@@ -261,7 +261,7 @@ def test_write_quest_answer_log_writes_header_for_empty_history(
         [],
         tmp_path,
         "sample-event",
-        "walkabout",
+        "aviv-scoutroute",
     )
 
     with destination.open(encoding="utf-8", newline="") as stream:

@@ -583,7 +583,7 @@ def test_render_from_stats_redacts_note_content_from_config(
 ) -> None:
     """Honor the event redaction policy in anonymized rerendered artifacts."""
     source_stats: dict[str, Any] = {
-        "activity_id": "walkabout",
+        "activity_id": "aviv-scoutroute",
         "markers": [
             {
                 "id": 12,
@@ -601,7 +601,7 @@ def test_render_from_stats_redacts_note_content_from_config(
         "id": "sample-event",
         "name": "Sample Event",
         "redact_note_content": True,
-        "activities": [{"id": "walkabout", "label": "Walkabout"}],
+        "activities": [{"id": "aviv-scoutroute", "label": "AVIV ScoutRoute"}],
     }
     event_path, _ = _stub_event_command(monkeypatch, tmp_path, config)
     output_dir = tmp_path / "output"
@@ -620,7 +620,7 @@ def test_render_from_stats_redacts_note_content_from_config(
     )
 
     assert result == 0
-    rendered_dir = output_dir / "events" / "sample-event" / "walkabout"
+    rendered_dir = output_dir / "events" / "sample-event" / "aviv-scoutroute"
     output_stats = json.loads((rendered_dir / "stats.json").read_text(encoding="utf-8"))
     html = (rendered_dir / "index.html").read_text(encoding="utf-8")
     assert output_stats["markers"][0]["text"] == "(Note content hidden.)"
@@ -638,7 +638,7 @@ def test_render_from_stats_anonymizes_report_and_saved_stats(
 ) -> None:
     """Keep both rendered artifacts anonymized without changing source stats."""
     source_stats: dict[str, Any] = {
-        "activity_id": "walkabout",
+        "activity_id": "aviv-scoutroute",
         "contributors_breakdown": [{"user": "alice", "count": 1, "photo_count": 0}],
         "markers": [
             {
@@ -660,7 +660,7 @@ def test_render_from_stats_anonymizes_report_and_saved_stats(
     config: dict[str, Any] = {
         "id": "sample-event",
         "name": "Sample Event",
-        "activities": [{"id": "walkabout", "label": "Walkabout"}],
+        "activities": [{"id": "aviv-scoutroute", "label": "AVIV ScoutRoute"}],
     }
     event_path, runs = _stub_event_command(monkeypatch, tmp_path, config)
     output_dir = tmp_path / "output"
@@ -679,7 +679,7 @@ def test_render_from_stats_anonymizes_report_and_saved_stats(
     )
 
     assert result == 0
-    rendered_dir = output_dir / "events" / "sample-event" / "walkabout"
+    rendered_dir = output_dir / "events" / "sample-event" / "aviv-scoutroute"
     output_stats = json.loads((rendered_dir / "stats.json").read_text(encoding="utf-8"))
     html = (rendered_dir / "index.html").read_text(encoding="utf-8")
     assert output_stats["contributors_breakdown"][0]["user"] == "Participant 1"
@@ -711,7 +711,7 @@ def test_render_from_stats_rejects_invalid_stats(
     config: dict[str, Any] = {
         "id": "sample-event",
         "name": "Sample Event",
-        "activities": [{"id": "walkabout", "label": "Walkabout"}],
+        "activities": [{"id": "aviv-scoutroute", "label": "AVIV ScoutRoute"}],
     }
     event_path, runs = _stub_event_command(monkeypatch, tmp_path, config)
 

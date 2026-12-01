@@ -15,13 +15,42 @@ from mm.sources.base import Element, SourceResult, Version
 from mm.sources.workspace import BBox
 
 
+def test_quest_definition_cache_prefers_event_level_file(tmp_path: Path) -> None:
+    """Choose the flattened event-level quest cache when both files exist."""
+    event_cache = tmp_path / "quest-definition.json"
+    event_cache.write_text("{}", encoding="utf-8")
+    legacy_cache = tmp_path / "quest-definitions" / "aviv-scoutroute.json"
+    legacy_cache.parent.mkdir()
+    legacy_cache.write_text("{}", encoding="utf-8")
+
+    resolved = pipeline._resolve_quest_definition_cache(tmp_path, "aviv-scoutroute")
+    assert resolved == event_cache
+
+
+def test_quest_definition_cache_falls_back_to_activity_file(tmp_path: Path) -> None:
+    """Keep existing per-activity caches usable during transition."""
+    legacy_cache = tmp_path / "quest-definitions" / "aviv-scoutroute.json"
+    legacy_cache.parent.mkdir()
+    legacy_cache.write_text("{}", encoding="utf-8")
+
+    assert (
+        pipeline._resolve_quest_definition_cache(tmp_path, "aviv-scoutroute")
+        == legacy_cache
+    )
+
+
+def test_quest_definition_cache_reports_expected_flat_path(tmp_path: Path) -> None:
+    """Mention the new cache location when no quest definition exists."""
+    with pytest.raises(FileNotFoundError, match="quest-definition.json"):
+        pipeline._resolve_quest_definition_cache(tmp_path, "aviv-scoutroute")
+
+
 def test_run_activity_uses_provided_access_token(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Pass the CLI-provided token to every Workspace request."""
     event_dir = tmp_path
-    quest_path = event_dir / "quest-definitions" / "walkabout.json"
-    quest_path.parent.mkdir()
+    quest_path = event_dir / "quest-definition.json"
     quest_path.write_text("{}", encoding="utf-8")
     config: dict[str, Any] = {
         "_event_dir": event_dir,
@@ -29,7 +58,7 @@ def test_run_activity_uses_provided_access_token(
         "redact_note_content": True,
     }
     activity: dict[str, Any] = {
-        "id": "walkabout",
+        "id": "aviv-scoutroute",
         "type": "workspace",
         "environment": "stage",
         "workspace_id": 931,
@@ -147,7 +176,7 @@ def test_run_activity_uses_provided_access_token(
         video_url: str | None,
         event_dir: Path | None,
     ) -> dict[str, Any]:
-        assert result.activity_id == "walkabout"
+        assert result.activity_id == "aviv-scoutroute"
         assert result.elements == []
         assert quest_def is quest_definition
         assert showcase_photos == []
@@ -193,7 +222,7 @@ def test_run_activity_uses_provided_access_token(
     assert raw_stats["contributors_breakdown"][0]["user"] == "alice"
     assert raw_stats["markers"][0]["text"] == "Note from alice"
     assert raw_stats.get("redact_note_content") is True
-    output_dir = tmp_path / "output" / "events" / "sample-event" / "walkabout"
+    output_dir = tmp_path / "output" / "events" / "sample-event" / "aviv-scoutroute"
     saved_stats = output_dir / "stats.json"
     saved_html = output_dir / "index.html"
     saved_answer_log = output_dir / "quest-answer-log.csv"

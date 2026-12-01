@@ -16,7 +16,7 @@ from mm.publication import PublicationError
 
 _SHA = "a" * 40
 _EVENT_ID = "2026-01-01-sample"
-_EVENT_REPORT = f"events/{_EVENT_ID}/walkabout/index.html"
+_EVENT_REPORT = f"events/{_EVENT_ID}/index.html"
 _GOLDEN_REPORT = "golden-sample/index.html"
 
 
@@ -319,9 +319,9 @@ def _configure_checker(
                 "date": "2026-01-01",
                 "activities": [
                     {
-                        "id": "walkabout",
+                        "id": "aviv-scoutroute",
                         "type": "workspace",
-                        "label": "Walkabout",
+                        "label": "AVIV ScoutRoute",
                         "project_group_id": ("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
                         "workspace_id": 1,
                         "environment": "prod",
@@ -404,6 +404,12 @@ def test_snapshot_check_parses_safe_stats_and_reconciles_activity_contract(
 
     assert result["success"] is True
     assert len(result["reports"]) == 2
+    version_root = tmp_path / "local-output" / "v1.0.0"
+    check_root = version_root / "report-checks" / _SHA
+    assert (check_root / "result.json").is_file()
+    assert (check_root / "collage.png").is_file()
+    assert list((check_root / "screenshots").glob("*.png"))
+    assert not (tmp_path / "local-storage").exists()
 
 
 def test_snapshot_check_rejects_mismatched_card_row(

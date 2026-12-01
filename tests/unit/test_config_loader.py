@@ -56,7 +56,7 @@ def _base_config() -> dict[str, Any]:
         "date": "2026-01-20",
         "activities": [
             {
-                "id": "walkabout",
+                "id": "aviv-scoutroute",
                 "type": "workspace",
                 "label": "NDA Vancouver Walk/Roll",
                 "project_group_id": _VALID_PROJECT_GROUP_ID,

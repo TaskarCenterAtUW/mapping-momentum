@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -24,12 +25,12 @@ def test_generate_all_uses_sibling_versioned_output_roots(
     monkeypatch.setattr(generate_all, "ROOT", tmp_path)
     configs: list[generate_all.EventConfig] = [
         (
-            tmp_path / "configs" / "events" / "2026-01-01-sample-one" / "event.json",
-            {"id": "2026-01-01-sample-one", "activities": []},
+            tmp_path / "configs" / "events" / "first-event" / "event.json",
+            {"id": "first-event", "activities": [{"id": "aviv-scoutroute"}]},
         ),
         (
-            tmp_path / "configs" / "events" / "2026-01-02-sample-two" / "event.json",
-            {"id": "2026-01-02-sample-two", "activities": []},
+            tmp_path / "configs" / "events" / "second-event" / "event.json",
+            {"id": "second-event", "activities": [{"id": "aviv-scoutroute"}]},
         ),
     ]
 
@@ -64,15 +65,61 @@ def test_generate_all_uses_sibling_versioned_output_roots(
         record_anonymized_roots,
     )
 
+    full_root = tmp_path / "local-output" / "v1.2.3" / "full"
+    for config_path, config in configs:
+        for activity in config["activities"]:
+            stats_path = (
+                full_root / "events" / config["id"] / activity["id"] / "stats.json"
+            )
+            stats_path.parent.mkdir(parents=True, exist_ok=True)
+            stats_path.write_text("{}\n", encoding="utf-8")
+    aggregate_configs = [
+        {
+            "id": "sample",
+            "title": "SAMPLE Aggregate Contribution Report",
+            "reports": [
+                {
+                    "event_id": config["id"],
+                    "activity_id": "aviv-scoutroute",
+                    "event_config": config,
+                    "activity": config["activities"][0],
+                }
+                for _, config in configs
+            ],
+        },
+        {
+            "id": "all",
+            "title": "All Events Aggregate Contribution Report",
+            "reports": [
+                {
+                    "event_id": config["id"],
+                    "activity_id": "aviv-scoutroute",
+                    "event_config": config,
+                    "activity": config["activities"][0],
+                }
+                for _, config in configs
+            ],
+        },
+    ]
+    monkeypatch.setattr(
+        generate_all,
+        "_discover_aggregate_configs",
+        lambda _path, _configs: aggregate_configs,
+    )
     aggregate_titles: list[str] = []
+    aggregate_calls: list[tuple[list[Path], str]] = []
 
     def aggregate_reports(
         paths: list[Path],
         *,
         title: str,
     ) -> dict[str, Any]:
-        assert paths == []
+        assert paths == [
+            full_root / "events" / config["id"] / "aviv-scoutroute" / "stats.json"
+            for _, config in configs
+        ]
         aggregate_titles.append(title)
+        aggregate_calls.append((paths, title))
         return {"title": title}
 
     def render_aggregate_report(stats: dict[str, Any]) -> str:
@@ -127,11 +174,24 @@ def test_generate_all_uses_sibling_versioned_output_roots(
         output_index = arguments.index("--output-dir") + 1
         assert arguments[output_index] == str(full_root)
     assert anonymized_roots == [(full_root, anonymized_root)] * len(configs)
-    assert anonymized_event_ids == [
-        "2026-01-01-sample-one",
-        "2026-01-02-sample-two",
-    ]
+    assert anonymized_event_ids == ["first-event", "second-event"]
     assert aggregate_output_roots == [full_root / "events"] * 2
+    assert aggregate_calls == [
+        (
+            [
+                full_root / "events" / config["id"] / "aviv-scoutroute" / "stats.json"
+                for _, config in configs
+            ],
+            "SAMPLE Aggregate Contribution Report",
+        ),
+        (
+            [
+                full_root / "events" / config["id"] / "aviv-scoutroute" / "stats.json"
+                for _, config in configs
+            ],
+            "All Events Aggregate Contribution Report",
+        ),
+    ]
     assert aggregate_titles == [
         "SAMPLE Aggregate Contribution Report",
         "All Events Aggregate Contribution Report",
@@ -168,7 +228,7 @@ def test_anonymized_event_and_aggregate_redact_configured_note_text(
         "id": event_id,
         "name": "Sample Redaction Event",
         "redact_note_content": True,
-        "activities": [{"id": "walkabout"}],
+        "activities": [{"id": "aviv-scoutroute"}],
     }
     full_root = tmp_path / "full"
     anonymized_root = tmp_path / "anonymized"
@@ -176,8 +236,8 @@ def test_anonymized_event_and_aggregate_redact_configured_note_text(
         "source_type": "workspace",
         "event_id": event_id,
         "event_name": config["name"],
-        "activity_id": "walkabout",
-        "activity_label": "Walkabout",
+        "activity_id": "aviv-scoutroute",
+        "activity_label": "AVIV ScoutRoute",
         "window_start": "2026-01-01T10:00:00+00:00",
         "window_end": "2026-01-01T11:00:00+00:00",
         "changeset_count": 0,
@@ -202,13 +262,13 @@ def test_anonymized_event_and_aggregate_redact_configured_note_text(
         ],
         "redact_note_content": True,
     }
-    stats_path = write_stats(stats, full_root, event_id, "walkabout")
-    write_quest_answer_log([], full_root, event_id, "walkabout")
+    stats_path = write_stats(stats, full_root, event_id, "aviv-scoutroute")
+    write_quest_answer_log([], full_root, event_id, "aviv-scoutroute")
 
     generate_all._render_anonymized_event(config, full_root, anonymized_root)
 
     anonymized_stats_path = (
-        anonymized_root / "events" / event_id / "walkabout" / "stats.json"
+        anonymized_root / "events" / event_id / "aviv-scoutroute" / "stats.json"
     )
     anonymized_stats = generate_all.read_json(anonymized_stats_path)
     assert anonymized_stats["markers"][0]["text"] == "(Note content hidden.)"
@@ -216,7 +276,7 @@ def test_anonymized_event_and_aggregate_redact_configured_note_text(
     assert anonymized_stats["markers"][0]["lon"] == -122.3
     assert anonymized_stats["markers"][0]["id"] == 19
     assert "Sensitive participant name" not in (
-        anonymized_root / "events" / event_id / "walkabout" / "index.html"
+        anonymized_root / "events" / event_id / "aviv-scoutroute" / "index.html"
     ).read_text(encoding="utf-8")
     full_stats = generate_all.read_json(stats_path)
     assert full_stats["markers"][0]["text"] == "Sensitive participant name"
@@ -231,143 +291,165 @@ def test_anonymized_event_and_aggregate_redact_configured_note_text(
     assert "Note content hidden." in aggregate_html
 
 
-def test_all_aggregate_includes_configs_without_a_series(
+def test_explicit_aggregate_configs_preserve_report_order(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Include standalone configured events in the all-events aggregate."""
-    monkeypatch.setattr(generate_all, "ROOT", tmp_path)
-    (tmp_path / "pyproject.toml").write_text(
-        '[project]\nversion = "1.2.3"\n',
+    """Aggregate only the configured reports, in their configured order."""
+    config_root = tmp_path / "configs" / "aggregates"
+    config_root.mkdir(parents=True)
+    aggregate_config = {
+        "id": "custom",
+        "title": "Custom Aggregate",
+        "reports": [
+            {"event_id": "second-event", "activity_id": "aviv-scoutroute"},
+            {"event_id": "first-event", "activity_id": "aviv-scoutroute"},
+        ],
+    }
+    (config_root / "custom.json").write_text(
+        json.dumps(aggregate_config),
         encoding="utf-8",
     )
-    config_root = tmp_path / "configs" / "events"
-    series_configs: list[generate_all.EventConfig] = [
+    event_configs: list[generate_all.EventConfig] = [
         (
-            config_root / "2026-01-01-srts-one" / "event.json",
-            {"id": "2026-01-01-srts-one", "activities": [{"id": "walkabout"}]},
+            tmp_path / "events" / "first-event" / "event.json",
+            {"id": "first-event", "activities": [{"id": "aviv-scoutroute"}]},
         ),
         (
-            config_root / "2026-01-02-srts-two" / "event.json",
-            {"id": "2026-01-02-srts-two", "activities": [{"id": "walkabout"}]},
+            tmp_path / "events" / "second-event" / "event.json",
+            {"id": "second-event", "activities": [{"id": "aviv-scoutroute"}]},
+        ),
+        (
+            tmp_path / "events" / "unlisted-event" / "event.json",
+            {"id": "unlisted-event", "activities": [{"id": "aviv-scoutroute"}]},
         ),
     ]
-    standalone_config: generate_all.EventConfig = (
-        config_root / "standalone-event" / "event.json",
-        {"id": "standalone-event", "activities": [{"id": "walkabout"}]},
-    )
-    configs = [*series_configs, standalone_config]
-    configs_by_path: dict[Path, dict[str, Any]] = {}
-    for config_path, config in configs:
-        config_path.parent.mkdir(parents=True, exist_ok=True)
-        config_path.write_text("{}\n", encoding="utf-8")
-        configs_by_path[config_path] = config
 
-    def load_config(config_path: Path) -> dict[str, Any]:
-        return configs_by_path[config_path]
+    configs = generate_all._discover_aggregate_configs(config_root, event_configs)
+    assert [report["event_id"] for report in configs[0]["reports"]] == [
+        "second-event",
+        "first-event",
+    ]
 
-    monkeypatch.setattr(generate_all, "load_event_config", load_config)
+    full_root = tmp_path / "full"
+    report_paths = [
+        full_root / "events" / "second-event" / "aviv-scoutroute" / "stats.json",
+        full_root / "events" / "first-event" / "aviv-scoutroute" / "stats.json",
+    ]
+    for path in report_paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}\n", encoding="utf-8")
 
-    def write_event_stats(arguments: list[str]) -> int:
-        config_path = Path(arguments[arguments.index("--config") + 1])
-        output_root = Path(arguments[arguments.index("--output-dir") + 1])
-        config = configs_by_path[config_path]
-        for activity in config["activities"]:
-            stats_path = (
-                output_root / "events" / config["id"] / activity["id"] / "stats.json"
-            )
-            stats_path.parent.mkdir(parents=True, exist_ok=True)
-            stats_path.write_text("{}\n", encoding="utf-8")
-        return 0
+    calls: list[tuple[list[Path], str]] = []
 
-    monkeypatch.setattr(generate_all, "run_cli", write_event_stats)
+    def aggregate_reports(paths: list[Path], *, title: str) -> dict[str, Any]:
+        calls.append((paths, title))
+        return {"events": [], "title": title}
 
-    aggregate_calls: list[tuple[list[Path], str]] = []
-    written_aggregate_ids: list[str] = []
-
-    def aggregate_reports(
-        paths: list[Path],
-        *,
-        title: str,
-    ) -> dict[str, Any]:
-        aggregate_calls.append((paths, title))
-        return {"title": title}
-
-    def render_aggregate_report(stats: dict[str, Any]) -> str:
-        title = stats.get("title")
-        assert isinstance(title, str)
-        return title
-
+    written_ids: list[str] = []
     monkeypatch.setattr(generate_all, "aggregate_reports", aggregate_reports)
     monkeypatch.setattr(
         generate_all,
         "render_aggregate_report",
-        render_aggregate_report,
+        lambda _stats: "<html></html>",
     )
-
-    def write_aggregate_report(
-        stats: dict[str, Any],
-        html: str,
-        output_dir: Path,
-        report_id: str,
-    ) -> Path:
-        title = stats.get("title")
-        assert isinstance(title, str)
-        assert html == title
-        written_aggregate_ids.append(report_id)
-        return output_dir / "aggregates" / report_id / "index.html"
-
     monkeypatch.setattr(
         generate_all,
         "write_aggregate_report",
-        write_aggregate_report,
+        lambda _stats, _html, _output, report_id: written_ids.append(report_id),
     )
 
-    def skip_anonymized_event(
-        _config: dict[str, Any],
-        _full_root: Path,
-        _anonymized_root: Path,
-    ) -> None:
-        return None
+    assert generate_all._generate_non_anonymized_aggregates(configs, full_root) == [
+        "custom"
+    ]
+    assert calls == [(report_paths, "Custom Aggregate")]
+    assert written_ids == ["custom"]
 
-    def skip_anonymized_aggregates(
-        _aggregate_ids: list[str],
-        _full_root: Path,
-        _anonymized_root: Path,
-    ) -> None:
-        return None
 
-    monkeypatch.setattr(
-        generate_all,
-        "_render_anonymized_event",
-        skip_anonymized_event,
+def test_aggregate_config_rejects_missing_or_unpublished_events(
+    tmp_path: Path,
+) -> None:
+    """Reject explicit report references to events outside the published set."""
+    config_root = tmp_path / "aggregates"
+    config_root.mkdir()
+    config_path = config_root / "missing.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "id": "missing",
+                "title": "Missing Event Aggregate",
+                "reports": [
+                    {
+                        "event_id": "draft-event",
+                        "activity_id": "aviv-scoutroute",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
     )
-    monkeypatch.setattr(
-        generate_all,
-        "_render_anonymized_aggregates",
-        skip_anonymized_aggregates,
+
+    with pytest.raises(ValueError, match="unknown or unpublished event"):
+        generate_all._discover_aggregate_configs(
+            config_root,
+            [],
+        )
+
+
+def test_aggregate_config_rejects_duplicate_report_references(
+    tmp_path: Path,
+) -> None:
+    """Reject duplicate event/activity pairs within one aggregate config."""
+    config_root = tmp_path / "aggregates"
+    config_root.mkdir()
+    config_path = config_root / "duplicate.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "id": "duplicate",
+                "title": "Duplicate Aggregate",
+                "reports": [
+                    {"event_id": "sample", "activity_id": "aviv-scoutroute"},
+                    {"event_id": "sample", "activity_id": "aviv-scoutroute"},
+                ],
+            }
+        ),
+        encoding="utf-8",
     )
-
-    assert generate_all.main([]) == 0
-
-    full_root = tmp_path / "local-output" / "v1.2.3" / "full"
-    stats_paths = [
-        full_root / "events" / config["id"] / activity["id"] / "stats.json"
-        for _, config in configs
-        for activity in config["activities"]
+    event_configs: list[generate_all.EventConfig] = [
+        (
+            tmp_path / "events" / "sample" / "event.json",
+            {"id": "sample", "activities": [{"id": "aviv-scoutroute"}]},
+        )
     ]
 
-    assert aggregate_calls == [
-        (
-            stats_paths[:2],
-            "SRTS Aggregate Contribution Report",
-        ),
-        (
-            stats_paths,
-            "All Events Aggregate Contribution Report",
-        ),
-    ]
-    assert written_aggregate_ids == ["srts", "all"]
+    with pytest.raises(ValueError, match="duplicate report"):
+        generate_all._discover_aggregate_configs(config_root, event_configs)
+
+
+def test_configured_aggregate_fails_if_source_stats_are_missing(
+    tmp_path: Path,
+) -> None:
+    """Fail rather than silently omitting a configured source report."""
+    config: generate_all.AggregateConfig = {
+        "id": "sample",
+        "title": "Sample Aggregate",
+        "path": tmp_path / "sample.json",
+        "reports": [
+            {
+                "event_id": "sample-event",
+                "activity_id": "aviv-scoutroute",
+                "event_config": {
+                    "id": "sample-event",
+                    "activities": [{"id": "aviv-scoutroute"}],
+                },
+                "activity": {"id": "aviv-scoutroute"},
+            }
+        ],
+    }
+
+    with pytest.raises(FileNotFoundError, match="missing configured source reports"):
+        generate_all._aggregate_stats_paths(config, tmp_path)
 
 
 def test_discovery_excludes_configs_marked_not_for_publication(
@@ -419,10 +501,15 @@ def test_discovery_excludes_configs_marked_not_for_publication(
         record_anonymized_event,
     )
 
+    monkeypatch.setattr(
+        generate_all,
+        "_discover_aggregate_configs",
+        lambda _path, _configs: [],
+    )
+
     def skip_aggregates(
-        _groups: dict[str, list[generate_all.EventConfig]],
+        _aggregate_configs: list[generate_all.AggregateConfig],
         _full_root: Path,
-        _configs: list[generate_all.EventConfig],
     ) -> list[str]:
         return []
 

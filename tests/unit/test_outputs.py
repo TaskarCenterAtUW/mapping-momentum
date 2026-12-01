@@ -76,7 +76,7 @@ UTC = timezone.utc
 def _make_source_result(elements: list[Element] | None = None) -> SourceResult:
     return SourceResult(
         source_type="workspace",
-        activity_id="walkabout",
+        activity_id="aviv-scoutroute",
         window_start=datetime(2026, 1, 20, 18, 0, 0, tzinfo=UTC),
         window_end=datetime(2026, 1, 21, 4, 0, 0, tzinfo=UTC),
         elements=elements or [],
@@ -172,7 +172,7 @@ def _minimal_config(*, showcase: list[dict[str, str]] | None = None) -> dict[str
         "date": "2026-01-20",
         "activities": [
             {
-                "id": "walkabout",
+                "id": "aviv-scoutroute",
                 "type": "workspace",
                 "label": "Test Walk/Roll",
                 "project_group_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
@@ -210,7 +210,7 @@ def test_build_stats_required_keys() -> None:
 def test_build_stats_activity_metadata() -> None:
     sr = _make_source_result()
     stats = build_stats(sr)
-    assert stats["activity_id"] == "walkabout"
+    assert stats["activity_id"] == "aviv-scoutroute"
     assert stats["source_type"] == "workspace"
     assert "2026" in stats["window_start"]
 
@@ -485,17 +485,17 @@ def test_anonymize_stats_uses_redaction_metadata_by_default() -> None:
 
 def test_write_stats_creates_file(tmp_path: Path) -> None:
     stats = build_stats(_make_source_result())
-    dest = write_stats(stats, tmp_path, "test-event", "walkabout")
+    dest = write_stats(stats, tmp_path, "test-event", "aviv-scoutroute")
     assert dest.exists()
     assert dest.name == "stats.json"
-    assert dest.parent.name == "walkabout"
+    assert dest.parent.name == "aviv-scoutroute"
 
 
 def test_write_stats_output_is_valid_json(tmp_path: Path) -> None:
     stats = build_stats(_make_source_result())
-    dest = write_stats(stats, tmp_path, "test-event", "walkabout")
+    dest = write_stats(stats, tmp_path, "test-event", "aviv-scoutroute")
     loaded = json.loads(dest.read_text(encoding="utf-8"))
-    assert loaded["activity_id"] == "walkabout"
+    assert loaded["activity_id"] == "aviv-scoutroute"
 
 
 # ---------------------------------------------------------------------------
@@ -1109,7 +1109,7 @@ def test_render_report_has_accessible_export_button() -> None:
         html,
     )
     assert "data-export-report" in html
-    assert 'data-export-filename="test-event-walkabout-report.html"' in html
+    assert 'data-export-filename="test-event-aviv-scoutroute-report.html"' in html
     assert 'aria-label="Export the complete report"' in html
     assert (
         '<svg class="report-export-icon" aria-hidden="true" focusable="false"' in html
@@ -1205,7 +1205,7 @@ def test_render_report_modal_close_button_has_aria_label() -> None:
 def test_render_report_empty_stats_no_crash() -> None:
     """Rendering with empty/minimal stats must not raise."""
     stats: dict[str, Any] = {
-        "activity_id": "walkabout",
+        "activity_id": "aviv-scoutroute",
         "source_type": "workspace",
         "window_start": "2026-01-20T18:00:00+00:00",
         "window_end": "2026-01-21T04:00:00+00:00",
@@ -1229,20 +1229,20 @@ def test_render_report_empty_stats_no_crash() -> None:
 
 def test_write_report_creates_file(tmp_path: Path) -> None:
     html = "<html><body>test</body></html>"
-    dest = write_report(html, tmp_path, "test-event", "walkabout")
+    dest = write_report(html, tmp_path, "test-event", "aviv-scoutroute")
     assert dest.exists()
     assert dest.name == "index.html"
-    assert dest.parent.name == "walkabout"
+    assert dest.parent.name == "aviv-scoutroute"
 
 
 def test_write_report_content_correct(tmp_path: Path) -> None:
     html = "<html><body>hello world</body></html>"
-    dest = write_report(html, tmp_path, "test-event", "walkabout")
+    dest = write_report(html, tmp_path, "test-event", "aviv-scoutroute")
     assert "hello world" in dest.read_text(encoding="utf-8")
 
 
 def test_write_report_replaces_existing_file(tmp_path: Path) -> None:
-    dest = write_report("first", tmp_path, "test-event", "walkabout")
-    replacement = write_report("second", tmp_path, "test-event", "walkabout")
+    dest = write_report("first", tmp_path, "test-event", "aviv-scoutroute")
+    replacement = write_report("second", tmp_path, "test-event", "aviv-scoutroute")
     assert replacement == dest
     assert replacement.read_text(encoding="utf-8") == "second"
