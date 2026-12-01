@@ -48,7 +48,7 @@ def run_offline(
     config = load_event_config(config_path)
     activity = config["activities"][0]
 
-    quest_path = event_dir / "quest-definitions" / f"{activity['id']}.json"
+    quest_path = event_dir / "quest-definition.json"
     quest_def = load_quest_definition(quest_path)
     offline_dir = event_dir / "offline"
     snapshot = parse_osm_xml((offline_dir / "map.osm").read_bytes())
