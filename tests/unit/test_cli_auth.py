@@ -52,6 +52,16 @@ def _mock_noninteractive_terminal(
     return stdin, stdout, stderr
 
 
+def _fake_prod_authenticate(environment: str, username: str, password: str) -> str:
+    """Validate test credentials and return a fake production token."""
+    assert (environment, username, password) == (
+        "prod",
+        "tdei-user",
+        "tdei-password",
+    )
+    return "prod-token"
+
+
 def _unexpected_prompt(_: str) -> str:
     """Fail if environment-based authentication tries to prompt."""
     raise AssertionError("Environment credentials must not prompt.")
@@ -488,11 +498,7 @@ def test_event_parser_forwards_redaction_setting(
     monkeypatch.setenv("MM_TDEI_USERNAME_PROD", "tdei-user")
     monkeypatch.setenv("MM_TDEI_PASSWORD_PROD", "tdei-password")
     _mock_noninteractive_terminal(monkeypatch)
-    monkeypatch.setattr(
-        cli,
-        "authenticate",
-        lambda _environment, _username, _password: "prod-token",
-    )
+    monkeypatch.setattr(cli, "authenticate", _fake_prod_authenticate)
 
     assert cli.run_cli(["event", "--config", str(event_path), "--dry-run"]) == 0
 
@@ -532,15 +538,7 @@ def test_event_parser_accepts_anonymize_flag(
     monkeypatch.setenv("MM_TDEI_PASSWORD_PROD", "tdei-password")
     _mock_noninteractive_terminal(monkeypatch)
 
-    def fake_authenticate(environment: str, username: str, password: str) -> str:
-        assert (environment, username, password) == (
-            "prod",
-            "tdei-user",
-            "tdei-password",
-        )
-        return "prod-token"
-
-    monkeypatch.setattr(cli, "authenticate", fake_authenticate)
+    monkeypatch.setattr(cli, "authenticate", _fake_prod_authenticate)
     base_args = ["event", "--config", str(event_path), "--dry-run"]
     for option in ("--anonymize", "-a"):
         assert cli.run_cli([*base_args, option]) == 0
@@ -557,11 +555,7 @@ def test_event_parser_forwards_redact_note_content_flag(
     monkeypatch.setenv("MM_TDEI_USERNAME_PROD", "tdei-user")
     monkeypatch.setenv("MM_TDEI_PASSWORD_PROD", "tdei-password")
     _mock_noninteractive_terminal(monkeypatch)
-    monkeypatch.setattr(
-        cli,
-        "authenticate",
-        lambda _environment, _username, _password: "prod-token",
-    )
+    monkeypatch.setattr(cli, "authenticate", _fake_prod_authenticate)
 
     result = cli.run_cli(
         [
@@ -583,7 +577,7 @@ def test_render_from_stats_redacts_note_content_from_config(
 ) -> None:
     """Honor the event redaction policy in anonymized rerendered artifacts."""
     source_stats: dict[str, Any] = {
-        "activity_id": "walkabout",
+        "activity_id": "aviv-scoutroute",
         "markers": [
             {
                 "id": 12,
@@ -601,7 +595,7 @@ def test_render_from_stats_redacts_note_content_from_config(
         "id": "sample-event",
         "name": "Sample Event",
         "redact_note_content": True,
-        "activities": [{"id": "walkabout", "label": "Walkabout"}],
+        "activities": [{"id": "aviv-scoutroute", "label": "AVIV ScoutRoute"}],
     }
     event_path, _ = _stub_event_command(monkeypatch, tmp_path, config)
     output_dir = tmp_path / "output"
@@ -620,7 +614,7 @@ def test_render_from_stats_redacts_note_content_from_config(
     )
 
     assert result == 0
-    rendered_dir = output_dir / "events" / "sample-event" / "walkabout"
+    rendered_dir = output_dir / "events" / "sample-event" / "aviv-scoutroute"
     output_stats = json.loads((rendered_dir / "stats.json").read_text(encoding="utf-8"))
     html = (rendered_dir / "index.html").read_text(encoding="utf-8")
     assert output_stats["markers"][0]["text"] == "(Note content hidden.)"
@@ -638,7 +632,7 @@ def test_render_from_stats_anonymizes_report_and_saved_stats(
 ) -> None:
     """Keep both rendered artifacts anonymized without changing source stats."""
     source_stats: dict[str, Any] = {
-        "activity_id": "walkabout",
+        "activity_id": "aviv-scoutroute",
         "contributors_breakdown": [{"user": "alice", "count": 1, "photo_count": 0}],
         "markers": [
             {
@@ -660,7 +654,7 @@ def test_render_from_stats_anonymizes_report_and_saved_stats(
     config: dict[str, Any] = {
         "id": "sample-event",
         "name": "Sample Event",
-        "activities": [{"id": "walkabout", "label": "Walkabout"}],
+        "activities": [{"id": "aviv-scoutroute", "label": "AVIV ScoutRoute"}],
     }
     event_path, runs = _stub_event_command(monkeypatch, tmp_path, config)
     output_dir = tmp_path / "output"
@@ -679,7 +673,7 @@ def test_render_from_stats_anonymizes_report_and_saved_stats(
     )
 
     assert result == 0
-    rendered_dir = output_dir / "events" / "sample-event" / "walkabout"
+    rendered_dir = output_dir / "events" / "sample-event" / "aviv-scoutroute"
     output_stats = json.loads((rendered_dir / "stats.json").read_text(encoding="utf-8"))
     html = (rendered_dir / "index.html").read_text(encoding="utf-8")
     assert output_stats["contributors_breakdown"][0]["user"] == "Participant 1"
@@ -711,7 +705,7 @@ def test_render_from_stats_rejects_invalid_stats(
     config: dict[str, Any] = {
         "id": "sample-event",
         "name": "Sample Event",
-        "activities": [{"id": "walkabout", "label": "Walkabout"}],
+        "activities": [{"id": "aviv-scoutroute", "label": "AVIV ScoutRoute"}],
     }
     event_path, runs = _stub_event_command(monkeypatch, tmp_path, config)
 

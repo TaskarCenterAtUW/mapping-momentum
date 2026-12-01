@@ -1,0 +1,18 @@
+{
+  "id": "gaad",
+  "title": "GAAD Aggregate Contribution Report",
+  "reports": [
+    {
+      "event_id": "2026-05-15-gaad-2026-bremerton",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-05-15-gaad-2026-seattle",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-05-15-gaad-2026-tacoma",
+      "activity_id": "aviv-scoutroute"
+    }
+  ]
+}

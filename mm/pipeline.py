@@ -52,6 +52,21 @@ def get_report_feature(config: dict[str, Any], name: str, default: Any) -> Any:
     return config.get(name, default)
 
 
+def _resolve_quest_definition_cache(event_dir: Path, activity_id: str) -> Path:
+    """Find the event-level quest cache, falling back to a legacy activity cache."""
+    candidates = (
+        event_dir / "quest-definition.json",
+        event_dir / "quest-definitions" / f"{activity_id}.json",
+    )
+    quest_cache = next((path for path in candidates if path.is_file()), None)
+    if quest_cache is None:
+        raise FileNotFoundError(
+            f"No quest definition cache found for activity {activity_id!r}; "
+            f"expected {candidates[0]}"
+        )
+    return quest_cache
+
+
 def run_activity(
     config: dict[str, Any],
     activity: dict[str, Any],
@@ -66,23 +81,15 @@ def run_activity(
     """Fetch, enrich, measure, and optionally write one activity report.
 
     The quest definition is deliberately loaded only from the event directory;
-    normal report generation never reaches out to the quest repository.
+    normal report generation never reaches out to the quest repository. A shared
+    event-level cache takes precedence, with legacy activity caches as fallback.
     """
     if activity.get("type") != "workspace":
         raise ValueError(f"unsupported activity type: {activity.get('type')!r}")
 
     event_dir = Path(config["_event_dir"])
     activity_id = activity["id"]
-    cache_candidates = (
-        event_dir / "quest-definitions" / f"{activity_id}.json",
-        event_dir / "quest-definition.json",
-    )
-    quest_cache = next((path for path in cache_candidates if path.is_file()), None)
-    if quest_cache is None:
-        raise FileNotFoundError(
-            f"No quest definition cache found for activity {activity_id!r}; "
-            f"expected {cache_candidates[0]}"
-        )
+    quest_cache = _resolve_quest_definition_cache(event_dir, activity_id)
     quest_def = load_quest_definition(quest_cache)
     env = activity["environment"]
 

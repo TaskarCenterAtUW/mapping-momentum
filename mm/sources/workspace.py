@@ -501,7 +501,7 @@ UTC = timezone.utc
 # Photo tag key (KartaView / picture quests)
 # ---------------------------------------------------------------------------
 
-# OSM tag written by the Walkabout app to store a KartaView field-photo URL.
+# OSM tag used by AVIV ScoutRoute to store a KartaView field-photo URL.
 # Confirmed from live data: ext:kartaview_url=https://cdn.kartaview.org/…
 PHOTO_TAG_KEY: str = "ext:kartaview_url"
 
@@ -1046,15 +1046,19 @@ def _parse_note_xml_tags(note: ET.Element) -> dict[str, str]:
 def _normalise_note_tags(raw_tags: Any) -> dict[str, str]:
     """Convert note tags from dict or OSM-style key/value records."""
     if isinstance(raw_tags, dict):
+        raw_tag_map = cast(dict[Any, Any], raw_tags)
         return {
-            str(key): str(value) for key, value in raw_tags.items() if value is not None
+            str(key): str(value)
+            for key, value in raw_tag_map.items()
+            if value is not None
         }
 
     tags: dict[str, str] = {}
     if isinstance(raw_tags, list):
-        for item in raw_tags:
+        for item in cast(list[Any], raw_tags):
             if not isinstance(item, dict):
                 continue
+            item = cast(dict[Any, Any], item)
             key = item.get("k", item.get("key"))
             value = item.get("v", item.get("value"))
             if key is not None and value is not None:
@@ -1230,7 +1234,7 @@ def extract_photos(
     tags:
         OSM tag dict from an element or a version snapshot.
     photo_tag_key:
-        The tag key used by the Walkabout app to store photo URLs.
+        The tag key used by AVIV ScoutRoute to store photo URLs.
         Defaults to :data:`PHOTO_TAG_KEY`.  Override to test with
         alternative keys.
 

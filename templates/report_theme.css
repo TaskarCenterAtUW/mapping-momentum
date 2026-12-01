@@ -995,7 +995,8 @@ a:hover {
   content: "−";
 }
 
-.map-legend > summary:focus-visible {
+.map-legend > summary:focus-visible,
+.map-legend-items:focus-visible {
   outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
   outline-offset: 2px;
 }

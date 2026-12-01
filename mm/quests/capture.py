@@ -8,8 +8,9 @@ only the committed cache produced here.
 Two functions are provided:
 
 ``capture_quest_definition(url, dest)``
-    Fetch the upstream quest definition, validate it as JSON, write it to
-    *dest*, and return the UTC retrieval timestamp.
+    Fetch the upstream quest definition, validate and normalize it for the
+    local loader, write it to *dest* (normally ``quest-definition.json``
+    beside ``event.json``), and return the UTC retrieval timestamp.
 
 ``stamp_retrieval_date(event_json_path, activity_id, retrieval_date)``
     Update a specific activity in ``event.json`` with the retrieval
@@ -41,7 +42,7 @@ def capture_quest_definition(url: str, dest: Path) -> str:
         ``quest_definition_url`` in the event activity config).
     dest:
         Destination file path.  Parent directories are created if absent.
-        Typically ``configs/events/<slug>/quest-definitions/<activity-id>.json``.
+        Typically ``configs/events/<slug>/quest-definition.json``.
 
     Returns
     -------
@@ -60,16 +61,15 @@ def capture_quest_definition(url: str, dest: Path) -> str:
     raw_bytes = fetch_bytes(url)
     # Validate JSON before writing — raises json.JSONDecodeError on bad input.
     definition: object = json.loads(raw_bytes)
-    if not isinstance(definition, dict):
-        raise ValueError(
-            "quest definition must be a JSON object with an 'elements' list"
-        )
-    # JSON object keys are strings; cast the parsed object to inspect its fields.
-    definition_data = cast(dict[str, object], definition)
-    if not isinstance(definition_data.get("elements"), list):
-        raise ValueError(
-            "quest definition must be a JSON object with an 'elements' list"
-        )
+    if isinstance(definition, list):
+        definition_data: dict[str, object] = {"elements": definition}
+    elif isinstance(definition, dict):
+        # JSON object keys are strings; cast to inspect the expected field.
+        definition_data = cast(dict[str, object], definition)
+        if not isinstance(definition_data.get("elements"), list):
+            raise ValueError("quest definition must contain an 'elements' list")
+    else:
+        raise ValueError("quest definition must be an object or list of elements")
 
     retrieval_date = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 

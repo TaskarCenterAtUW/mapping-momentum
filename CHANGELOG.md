@@ -6,6 +6,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [v1.12.0] - 2026-11-30
+
+### Changed
+
+- Replaced inferred event-series aggregates with explicit aggregate configs and publication links.
+- Updated published routes to `events/<event-id>/index.html` for single-activity reports and `aggregates/<aggregate-id>/index.html` for aggregates.
+- Standardized activity IDs as `aviv-scoutroute` across event configs, aggregate definitions, tests, and examples.
+- Migrated event configs and examples to schema 1.2 with explicit publication and note-redaction defaults.
+- Moved all publication and report-check artifacts under `local-output/v<project-version>/`.
+- Flattened cached Workspace quest definitions to `quest-definition.json` beside each event config.
+
+### Fixed
+
+- Made the map legend keyboard-scrollable in event and aggregate reports.
+
 ## [v1.11.1] - 2026-11-29
 
 ### Fixed
@@ -89,7 +104,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Added shared report navigation, breadcrumbs, summary cards, and a branded footer with the current version.
 - Added collapsible map legends and vertically resizable map panes.
 - Added category-specific map symbols and Workspace contributor attribution alongside OpenStreetMap credit.
-- Added `utilities/generate_all.py` to discover configured events and regenerate versioned full reports, quest-answer logs, anonymized copies, and event-series aggregates, with a resume option for interrupted runs.
+- Added `utilities/generate_all.py` to discover configured events and regenerate versioned full reports, quest-answer logs, anonymized copies, and aggregates, with a resume option for interrupted runs.
 
 ### Changed
 

@@ -44,7 +44,7 @@ def _report_stats(
         "source_type": "workspace",
         "event_id": event_id,
         "event_name": event_name,
-        "activity_id": "walkabout",
+        "activity_id": "aviv-scoutroute",
         "activity_label": "Walk/Roll",
         "window_start": start,
         "window_end": start.replace("T00:00:00", "T23:59:59"),
@@ -148,7 +148,7 @@ def test_build_stats_counts_distinct_quest_changesets_per_user() -> None:
     elements[2]["changeset"] = 902
     result = SourceResult(
         source_type="workspace",
-        activity_id="walkabout",
+        activity_id="aviv-scoutroute",
         window_start=datetime(2026, 1, 20, tzinfo=UTC),
         window_end=datetime(2026, 1, 21, tzinfo=UTC),
         elements=elements,
@@ -182,9 +182,12 @@ def test_aggregate_reports_merges_contributor_and_sums_quest_answers(
         notes=2,
         contributions=[{"user": "alice", "quest_answer_count": 3, "note_count": 2}],
     )
-    first_path = _write_report(tmp_path / "events" / "event-one" / "walkabout", first)
+    first_path = _write_report(
+        tmp_path / "events" / "event-one" / "aviv-scoutroute",
+        first,
+    )
     second_path = _write_report(
-        tmp_path / "events" / "event-two" / "walkabout",
+        tmp_path / "events" / "event-two" / "aviv-scoutroute",
         second,
     )
 
@@ -229,7 +232,7 @@ def test_aggregate_preserves_note_redaction_policy_without_changing_full_text(
         notes=1,
         contributions=[{"user": "alice", "quest_answer_count": 1, "note_count": 1}],
     )
-    note_marker = {
+    note_marker: dict[str, Any] = {
         "id": 50,
         "kind": "note",
         "lat": 47.6,
@@ -644,6 +647,28 @@ def test_aggregate_report_marker_controls_are_keyboard_accessible(
     assert "map.easeTo({ center: [marker.lon, marker.lat], duration: 250 });" in html
     assert "control.addEventListener('click', function () {" in html
     assert "openPopup(marker);" in html
+
+
+def test_aggregate_report_map_legend_is_keyboard_scrollable(
+    tmp_path: Path,
+) -> None:
+    """Make the potentially scrollable map legend keyboard-focusable."""
+    stats = _report_stats(
+        "legend-event",
+        "Legend Event",
+        start="2026-01-20T00:00:00+00:00",
+        quest_answers=1,
+        notes=0,
+        contributions=[{"user": "alice", "quest_answer_count": 1, "note_count": 0}],
+    )
+    stats_path = _write_report(tmp_path / "legend-event", stats)
+    html = render_aggregate_report(aggregate_reports([stats_path]))
+
+    assert (
+        '<ul class="map-legend-items" id="map-legend-items" '
+        'aria-label="Map symbols" tabindex="0"></ul>'
+    ) in html
+    assert ".map-legend-items:focus-visible" in html
 
 
 @pytest.mark.parametrize(

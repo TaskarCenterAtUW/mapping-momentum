@@ -32,6 +32,12 @@ def _completed(
 
 
 def _candidate(repo: Path, sha: str, beta_parent_sha: str | None) -> None:
+    project_file = repo / "pyproject.toml"
+    if not project_file.exists():
+        project_file.write_text(
+            '[project]\nname = "test"\nversion = "1.2.3"\n',
+            encoding="utf-8",
+        )
     result_path = publication.candidate_check_path(repo, sha)
     result_path.parent.mkdir(parents=True, exist_ok=True)
     result_path.write_text(
@@ -39,13 +45,27 @@ def _candidate(repo: Path, sha: str, beta_parent_sha: str | None) -> None:
         encoding="utf-8",
     )
     candidate_path = (
-        repo / "local-storage" / "publication-candidates" / sha / "candidate.json"
+        repo
+        / "local-output"
+        / f"v{publication.project_version(repo)}"
+        / "publication-candidates"
+        / sha
+        / "candidate.json"
     )
     candidate_path.parent.mkdir(parents=True, exist_ok=True)
     candidate_path.write_text(
         json.dumps({"sha": sha, "beta_parent_sha": beta_parent_sha}),
         encoding="utf-8",
     )
+
+
+def _ensure_project_version(repo: Path) -> None:
+    project_file = repo / "pyproject.toml"
+    if not project_file.exists():
+        project_file.write_text(
+            '[project]\nname = "test"\nversion = "1.2.3"\n',
+            encoding="utf-8",
+        )
 
 
 def _event_config(repo: Path, event_id: str, *, publish: bool = True) -> None:
@@ -62,9 +82,9 @@ def _event_config(repo: Path, event_id: str, *, publish: bool = True) -> None:
                 "publish": publish,
                 "activities": [
                     {
-                        "id": "walkabout",
+                        "id": "aviv-scoutroute",
                         "type": "workspace",
-                        "label": "Walkabout",
+                        "label": "AVIV ScoutRoute",
                         "project_group_id": ("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
                         "workspace_id": 1,
                         "environment": "prod",
@@ -139,6 +159,7 @@ def _configure_prepare_fakes(
     *,
     unexpected_file: str | None = None,
 ) -> list[tuple[str, set[str]]]:
+    _ensure_project_version(repo_root)
     repo_root = repo_root.resolve()
     staged_snapshots: list[tuple[str, set[str]]] = []
 
@@ -230,6 +251,10 @@ def test_approval_bootstraps_absent_beta_without_force(
     push = next(call for call in calls if call[0] == "push")
     assert all("--force" not in argument for argument in push)
     assert push[-1] == f"{sha}:refs/heads/beta"
+    version_root = tmp_path / "local-output" / "v1.2.3"
+    assert (version_root / "publication-candidates" / sha / "candidate.json").is_file()
+    assert (version_root / "published" / f"{sha}.json").is_file()
+    assert not (tmp_path / "local-storage").exists()
 
 
 def test_approval_rejects_beta_that_advanced(
@@ -290,7 +315,7 @@ def test_prepare_publication_replaces_stale_worktree_files_but_keeps_git_metadat
     anonymized_root = tmp_path / "anonymized"
     _write_anonymized_report(
         anonymized_root,
-        f"events/{event_id}/walkabout/index.html",
+        f"events/{event_id}/aviv-scoutroute/index.html",
     )
     _configure_prepare_fakes(monkeypatch, tmp_path)
 
@@ -299,24 +324,47 @@ def test_prepare_publication_replaces_stale_worktree_files_but_keeps_git_metadat
     assert prepared.sha == "f" * 40
 
 
-def test_prepare_publication_index_uses_published_configs_and_omits_golden_sample(
+def test_prepare_publication_index_uses_explicit_aggregates_and_omits_golden_sample(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The staged index includes published reports, not drafts or Golden Sample."""
+    """Include published reports and configured aggregates in the staged index."""
     event_ids = ["2026-01-01-nda-one", "2026-01-02-nda-two"]
-    for event_id in event_ids:
+    unincluded_series_ids = [
+        "2026-01-03-hidden-one",
+        "2026-01-04-hidden-two",
+    ]
+    for event_id in [*event_ids, *unincluded_series_ids]:
         _event_config(tmp_path, event_id)
-    _event_config(tmp_path, "2026-01-03-draft-hidden", publish=False)
+    _event_config(tmp_path, "2026-01-05-draft-hidden", publish=False)
     anonymized_root = tmp_path / "anonymized"
-    for event_id in event_ids:
+    for event_id in [*event_ids, *unincluded_series_ids]:
         _write_anonymized_report(
             anonymized_root,
-            f"events/{event_id}/walkabout/index.html",
+            f"events/{event_id}/aviv-scoutroute/index.html",
         )
     _write_anonymized_report(
         anonymized_root,
         "events/aggregates/nda/index.html",
+    )
+    _write_anonymized_report(
+        anonymized_root,
+        "events/aggregates/hidden/index.html",
+    )
+    aggregate_root = tmp_path / "configs" / "aggregates"
+    aggregate_root.mkdir(parents=True)
+    (aggregate_root / "nda.json").write_text(
+        json.dumps(
+            {
+                "id": "nda",
+                "title": "NDA Aggregate Contribution Report",
+                "reports": [
+                    {"event_id": event_id, "activity_id": "aviv-scoutroute"}
+                    for event_id in event_ids
+                ],
+            }
+        ),
+        encoding="utf-8",
     )
     staged_snapshots = _configure_prepare_fakes(monkeypatch, tmp_path)
 
@@ -325,11 +373,17 @@ def test_prepare_publication_index_uses_published_configs_and_omits_golden_sampl
     assert (prepared.staging_directory / "candidate.json").is_file()
     assert len(staged_snapshots) == 1
     index, staged_files = staged_snapshots[0]
-    assert "events/2026-01-01-nda-one/walkabout/index.html" in index
-    assert "events/2026-01-02-nda-two/walkabout/index.html" in index
-    assert "events/aggregates/nda/index.html" in index
-    assert "2026-01-03-draft-hidden" not in index
+    assert "events/2026-01-01-nda-one/index.html" in index
+    assert "events/2026-01-02-nda-two/index.html" in index
+    assert "aggregates/nda/index.html" in index
+    assert "NDA Aggregate Contribution Report" in index
+    assert "aggregates/hidden/index.html" not in index
+    assert "2026-01-05-draft-hidden" not in index
+    assert "2026-01-03-hidden-one" in index
+    assert "2026-01-04-hidden-two" in index
     assert "golden-sample" not in index
+    assert "events/2026-01-01-nda-one/index.html" in staged_files
+    assert "aggregates/nda/index.html" in staged_files
     assert "golden-sample/index.html" in staged_files
 
 
@@ -347,14 +401,15 @@ def test_safe_staging_copy_rejects_unsafe_input(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Publication rejects missing and symlinked report inputs."""
+    _ensure_project_version(tmp_path)
     event_id = "2026-01-01-unsafe"
     _event_config(tmp_path, event_id)
     anonymized_root = tmp_path / "anonymized"
-    source = anonymized_root / f"events/{event_id}/walkabout/index.html"
+    source = anonymized_root / f"events/{event_id}/aviv-scoutroute/index.html"
     if kind == "symlink":
         _write_anonymized_report(
             anonymized_root,
-            f"events/{event_id}/walkabout/index.html",
+            f"events/{event_id}/aviv-scoutroute/index.html",
         )
         original_is_symlink = Path.is_symlink
 
@@ -376,6 +431,7 @@ def test_prepare_publication_rejects_destination_escape(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A malformed allowlist destination cannot escape the staging root."""
+    _ensure_project_version(tmp_path)
     source = tmp_path / "source.html"
     source.write_text("<html></html>\n", encoding="utf-8")
     anonymized_root = tmp_path / "anonymized"
@@ -403,12 +459,13 @@ def test_prepare_publication_rejects_unexpected_staged_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Unexpected files generated during preparation block the snapshot."""
+    _ensure_project_version(tmp_path)
     event_id = "2026-01-01-unexpected"
     _event_config(tmp_path, event_id)
     anonymized_root = tmp_path / "anonymized"
     _write_anonymized_report(
         anonymized_root,
-        f"events/{event_id}/walkabout/index.html",
+        f"events/{event_id}/aviv-scoutroute/index.html",
     )
     _configure_prepare_fakes(
         monkeypatch,

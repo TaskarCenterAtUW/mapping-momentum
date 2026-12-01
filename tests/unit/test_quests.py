@@ -25,6 +25,7 @@ capture_quest_definition:
   - returns a UTC ISO 8601 timestamp string
   - invalid JSON response raises json.JSONDecodeError
   - dest parent directories are created if absent
+  - event-level quest caches are written beside event.json
 
 stamp_retrieval_date:
   - updates the matching activity's quest_definition_retrieval_date
@@ -114,7 +115,7 @@ def _base_event_config() -> dict[str, Any]:
         "date": "2026-01-01",
         "activities": [
             {
-                "id": "walkabout",
+                "id": "aviv-scoutroute",
                 "type": "workspace",
                 "label": "Test Walk/Roll",
                 "project_group_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
@@ -415,6 +416,19 @@ def test_capture_writes_valid_json_to_dest(tmp_path: Path) -> None:
     assert loaded["version"] == "3.0.0"
 
 
+def test_capture_normalizes_list_of_elements(tmp_path: Path) -> None:
+    """Wrap the upstream bare element array in the local cache structure."""
+    dest = tmp_path / "quest-definition.json"
+    payload = json.dumps([{"element_type": "Kerb", "quests": []}]).encode()
+
+    with patch("mm.quests.capture.fetch_bytes", return_value=payload):
+        capture_quest_definition("https://example.com/q.json", dest)
+
+    assert json.loads(dest.read_text(encoding="utf-8")) == {
+        "elements": [{"element_type": "Kerb", "quests": []}]
+    }
+
+
 def test_capture_returns_utc_timestamp(tmp_path: Path) -> None:
     dest = tmp_path / "quest-definition.json"
     payload = json.dumps({"elements": []}).encode()
@@ -446,6 +460,19 @@ def test_capture_creates_parent_directories(tmp_path: Path) -> None:
     assert dest.exists()
 
 
+def test_capture_writes_flat_cache_next_to_event_config(tmp_path: Path) -> None:
+    event_dir = tmp_path / "event"
+    event_dir.mkdir()
+    dest = event_dir / "quest-definition.json"
+    payload = json.dumps({"elements": []}).encode()
+
+    with patch("mm.quests.capture.fetch_bytes", return_value=payload):
+        capture_quest_definition("https://example.com/q.json", dest)
+
+    assert dest.is_file()
+    assert not (event_dir / "quest-definitions").exists()
+
+
 def test_capture_does_not_write_on_invalid_json(tmp_path: Path) -> None:
     """Dest file must not be created when the response is not valid JSON."""
     dest = tmp_path / "quest-definition.json"
@@ -466,7 +493,7 @@ def test_stamp_writes_retrieval_date(tmp_path: Path) -> None:
     event_json = tmp_path / "event.json"
     event_json.write_text(json.dumps(_base_event_config()), encoding="utf-8")
 
-    stamp_retrieval_date(event_json, "walkabout", "2026-06-26T14:32:00Z")
+    stamp_retrieval_date(event_json, "aviv-scoutroute", "2026-06-26T14:32:00Z")
 
     loaded = json.loads(event_json.read_text(encoding="utf-8"))
     assert loaded["activities"][0]["quest_definition_retrieval_date"] == (
@@ -478,7 +505,7 @@ def test_stamp_preserves_other_fields(tmp_path: Path) -> None:
     event_json = tmp_path / "event.json"
     event_json.write_text(json.dumps(_base_event_config()), encoding="utf-8")
 
-    stamp_retrieval_date(event_json, "walkabout", "2026-06-26T14:32:00Z")
+    stamp_retrieval_date(event_json, "aviv-scoutroute", "2026-06-26T14:32:00Z")
 
     loaded = json.loads(event_json.read_text(encoding="utf-8"))
     activity = loaded["activities"][0]
@@ -501,7 +528,7 @@ def test_stamp_overwrites_existing_retrieval_date(tmp_path: Path) -> None:
     event_json = tmp_path / "event.json"
     event_json.write_text(json.dumps(config), encoding="utf-8")
 
-    stamp_retrieval_date(event_json, "walkabout", "2026-06-26T14:32:00Z")
+    stamp_retrieval_date(event_json, "aviv-scoutroute", "2026-06-26T14:32:00Z")
 
     loaded = json.loads(event_json.read_text(encoding="utf-8"))
     assert loaded["activities"][0]["quest_definition_retrieval_date"] == (

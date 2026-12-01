@@ -1,0 +1,86 @@
+{
+  "id": "all",
+  "title": "All Events Aggregate Contribution Report",
+  "reports": [
+    {
+      "event_id": "2025-08-16-sdf-2025",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-01-20-nda-vancouver",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-01-29-nda-pierce-county",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-01-29-nda-spanaway",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-02-23-nda-sedro-woolley",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-03-03-sclio-goldendale",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-03-26-nda-everett",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-05-15-gaad-2026-bremerton",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-05-15-gaad-2026-seattle",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-05-15-gaad-2026-tacoma",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-05-19-ctanw-leavenworth",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-06-10-kcm-access-pathways",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-06-10-kcm-transit-route-facilities",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-06-10-kcm-walk-audit",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-10-02-mr-marymoor-village",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-10-08-mr-downtown-redmond",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-10-15-otp-snohomish-wa",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-10-18-srts-john-stanford-intl",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-11-01-srts-john-stanford-intl",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-11-15-srts-cleveland",
+      "activity_id": "aviv-scoutroute"
+    }
+  ]
+}

@@ -6,12 +6,13 @@
   "id": "YYYY-MM-DD-org-event",
   "name": "Your Event Name",
   "date": "YYYY-MM-DD",
+  "publish": true,
   "report": {
     "title": "Your Event Name — Contribution Report"
   },
   "activities": [
     {
-      "id": "walkabout",
+      "id": "aviv-scoutroute",
       "type": "workspace",
       "label": "Your Activity Label",
       "project_group_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",

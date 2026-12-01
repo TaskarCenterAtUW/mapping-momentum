@@ -9,7 +9,7 @@ catch ``ConfigError`` and surface it to the user before doing any work.
 the latter case ``event.json`` is resolved automatically from the directory.
 The returned dict is augmented with a ``_event_dir`` key (a
 ``pathlib.Path``) pointing to the event directory so callers can locate
-sibling assets (``quest-definitions/``, ``showcase/`` photos, etc.)
+sibling assets (``quest-definition.json``, ``showcase/`` photos, etc.)
 without re-parsing the path.
 
 Validation layers (applied in order):

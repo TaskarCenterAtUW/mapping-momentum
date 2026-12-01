@@ -1,0 +1,18 @@
+{
+  "id": "srts",
+  "title": "SRTS Aggregate Contribution Report",
+  "reports": [
+    {
+      "event_id": "2026-10-18-srts-john-stanford-intl",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-11-01-srts-john-stanford-intl",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-11-15-srts-cleveland",
+      "activity_id": "aviv-scoutroute"
+    }
+  ]
+}

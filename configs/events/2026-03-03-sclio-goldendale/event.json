@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.2",
+  "type": "event",
+  "redact_note_content": false,
+  "id": "2026-03-03-sclio-goldendale",
+  "name": "SCLIO Goldendale",
+  "date": "2026-03-03",
+  "publish": true,
+  "report": {
+    "title": "SCLIO Goldendale — Contribution Report"
+  },
+  "activities": [
+    {
+      "id": "aviv-scoutroute",
+      "type": "workspace",
+      "label": "SCLIO Goldendale",
+      "project_group_id": "578977ce-2df5-4722-a0e0-dcea9b743d12",
+      "workspace_id": 43,
+      "environment": "prod",
+      "quest_definition_url": "https://raw.githubusercontent.com/TaskarCenterAtUW/asr-quests/refs/heads/main/quests/prod/SCLIO%20Goldendale%20%2B%20Gorge%20Transit/SCLIO%20Goldendale.json",
+      "time_window": {
+        "start": "2025-09-03T16:00:00Z",
+        "end": "2026-03-04T00:00:00Z"
+      },
+      "quest_definition_retrieval_date": "2026-12-01T01:30:47Z"
+    }
+  ]
+}

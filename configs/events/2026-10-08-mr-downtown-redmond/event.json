@@ -1,15 +1,17 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "type": "event",
+  "redact_note_content": false,
   "id": "2026-10-08-mr-downtown-redmond",
   "name": "Move Redmond: Downtown Redmond Walk & Talk",
   "date": "2026-10-08",
+  "publish": true,
   "report": {
     "title": "Move Redmond: Downtown Redmond Walk & Talk — Contribution Report"
   },
   "activities": [
     {
-      "id": "walkabout",
+      "id": "aviv-scoutroute",
       "type": "workspace",
       "label": "Move Redmond: Downtown Redmond Walk & Talk",
       "project_group_id": "fb667b77-9aca-4b92-ac46-1a110fbecf4e",

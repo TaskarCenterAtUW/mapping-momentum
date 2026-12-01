@@ -1,15 +1,17 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "type": "event",
+  "redact_note_content": false,
   "id": "2026-11-15-srts-cleveland",
   "name": "SRTS: Cleveland",
   "date": "2026-11-15",
+  "publish": true,
   "report": {
     "title": "SRTS: Cleveland — Contribution Report"
   },
   "activities": [
     {
-      "id": "walkabout",
+      "id": "aviv-scoutroute",
       "type": "workspace",
       "label": "SRTS: Cleveland",
       "project_group_id": "fb667b77-9aca-4b92-ac46-1a110fbecf4e",
