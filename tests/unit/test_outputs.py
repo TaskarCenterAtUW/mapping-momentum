@@ -1145,6 +1145,11 @@ def test_render_report_map_legend_is_open_and_title_case() -> None:
 
     assert '<details class="map-legend" open>' in html
     assert "<summary>Map Legend</summary>" in html
+    assert (
+        '<ul class="map-legend-items" id="map-legend-items" '
+        'aria-label="Map symbols" tabindex="0"></ul>'
+    ) in html
+    assert ".map-legend-items:focus-visible" in html
 
 
 def test_render_report_has_expected_map_attribution() -> None:

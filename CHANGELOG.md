@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Moved all publication and report-check artifacts under `local-output/v<project-version>/`.
 - Flattened cached Workspace quest definitions to `quest-definition.json` beside each event config.
 
+### Fixed
+
+- Made the map legend keyboard-scrollable in event and aggregate reports.
+
 ## [v1.11.1] - 2026-11-29
 
 ### Fixed
