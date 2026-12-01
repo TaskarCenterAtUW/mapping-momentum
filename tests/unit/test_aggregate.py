@@ -435,9 +435,7 @@ def test_aggregate_report_places_map_before_contributors_and_syncs_theme(
         start="2026-01-20T00:00:00+00:00",
         quest_answers=1,
         notes=0,
-        contributions=[
-            {"user": "alice", "quest_answer_count": 1, "note_count": 0}
-        ],
+        contributions=[{"user": "alice", "quest_answer_count": 1, "note_count": 0}],
     )
     stats_path = _write_report(tmp_path / "layout", stats)
     html = render_aggregate_report(aggregate_reports([stats_path]))
