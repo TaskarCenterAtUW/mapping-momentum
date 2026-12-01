@@ -3,7 +3,7 @@
   "elements": [
     {
       "element_type": "Intersections",
-      "element_type_icon": "traffic_lights",
+      "element_type_icon": "traffic_lights",  
       "quest_query": "nodes with (ext:intersection=yes)",
       "quests": [
         {
