@@ -1,0 +1,2908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MR Aggregate Contribution Report</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" crossorigin="anonymous">
+  <script>/** @format */
+
+(function () {
+  var root = document.documentElement;
+  var validModes = ["light", "dark", "auto"];
+  var mode = "auto";
+
+  try {
+    var storedMode = window.localStorage.getItem("mapping-momentum-theme-mode");
+    if (validModes.indexOf(storedMode) !== -1) {
+      mode = storedMode;
+    } else {
+      var legacyTheme = window.localStorage.getItem("mapping-momentum-theme");
+      if (legacyTheme === "light" || legacyTheme === "dark") {
+        mode = legacyTheme;
+      }
+    }
+  } catch (error) {
+    console.warn(
+      "Theme preference could not be loaded; using system preference.",
+      error
+    );
+  }
+
+  var prefersDark =
+    window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var theme = mode === "auto" ? (prefersDark ? "dark" : "light") : mode;
+
+  root.dataset.themeMode = mode;
+  root.dataset.theme = theme;
+  root.dataset.bsTheme = theme;
+})();</script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      color-scheme: light;
+      --mm-bg: #f8f9fa;
+      --mm-surface: #fff;
+      --mm-surface-muted: #f5f2f8;
+      --mm-text: #212529;
+      --mm-muted: #6c757d;
+      --mm-border: #dee2e6;
+      --mm-accent: #4b2e83;
+      --mm-accent-contrast: #fff;
+      --mm-accent-soft: rgba(75, 46, 131, 0.1);
+      --mm-brand-gold: #b7a57a;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --mm-bg: #19171f;
+      --mm-surface: #25212d;
+      --mm-surface-muted: #302b38;
+      --mm-text: #f4eff7;
+      --mm-muted: #c2b9ce;
+      --mm-border: #4c4456;
+      --mm-accent: #c9b882;
+      --mm-accent-contrast: #282316;
+      --mm-accent-soft: rgba(183, 165, 122, 0.16);
+      --mm-brand-gold: #c9b882;
+    }
+    html { font-size: 16px; }
+    body {
+      padding: 1.5rem;
+      background: var(--mm-bg);
+      color: var(--mm-text);
+      font: 1rem/1.5 system-ui, -apple-system, sans-serif;
+    }
+    a { color: var(--mm-accent); }
+    main { max-width: 1200px; margin: 0 auto; }
+    .skip-link {
+      position: absolute;
+      top: -40px;
+      left: 0;
+      z-index: 9999;
+      padding: 8px 16px;
+      border-radius: 0 0 4px 0;
+      background: var(--mm-accent);
+      color: var(--mm-accent-contrast);
+    }
+    .skip-link:focus { top: 0; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      max-width: 1200px;
+      margin: 0 auto 1.5rem;
+      padding: 1.25rem 1.5rem 1rem;
+      border: 1px solid var(--mm-border);
+      border-top: 3px solid var(--mm-accent);
+      border-radius: 8px;
+      background: var(--mm-surface);
+    }
+    .page-header h1 {
+      font-size: clamp(1.25rem, 3vw, 1.875rem);
+      font-weight: 700;
+    }
+    .report-subtitle { margin-top: 0.25rem; color: var(--mm-muted); }
+    .theme-toggle {
+      flex: 0 0 auto;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--mm-brand-gold);
+      border-radius: 6px;
+      background: var(--mm-surface);
+      color: var(--mm-accent);
+      font: 600 0.875rem system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    .theme-toggle:hover { background: var(--mm-accent-soft); }
+    .theme-toggle:focus-visible,
+    #map-style:focus-visible {
+      outline: 3px solid var(--mm-accent);
+      outline-offset: 2px;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .metric-card, .section-card {
+      border: 1px solid var(--mm-border);
+      border-radius: 8px;
+      background: var(--mm-surface);
+    }
+    .metric-card {
+      padding: 1rem;
+      border-top: 3px solid var(--mm-accent);
+    }
+    .metric-value {
+      display: block;
+      font-size: 1.75rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .metric-label { color: var(--mm-muted); font-size: 0.875rem; }
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 1rem;
+      margin-bottom: 1rem;
+      align-items: start;
+    }
+    .section-card { min-width: 0; padding: 1rem; margin-bottom: 1rem; }
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .section-heading h2 {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mm-muted);
+    }
+    .card-count {
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--mm-accent-soft);
+      color: var(--mm-accent);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .event-list, .mix-list { list-style: none; }
+    .event-item { padding: 0.75rem 0; border-bottom: 1px solid var(--mm-border); }
+    .event-item:last-child { border-bottom: 0; }
+    .event-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+    .event-heading h3 { font-size: 0.9375rem; font-weight: 700; }
+    .event-meta { color: var(--mm-muted); font-size: 0.8125rem; }
+    .event-total {
+      min-width: 2.5rem;
+      color: var(--mm-accent);
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-track {
+      height: 0.75rem;
+      margin-top: 0.5rem;
+      overflow: hidden;
+      border-radius: 4px;
+      background: var(--mm-surface-muted);
+    }
+    .bar-fill {
+      height: 100%;
+      min-width: 2px;
+      border-radius: inherit;
+      background: var(--mm-accent);
+    }
+    .event-breakdown {
+      margin-top: 0.25rem;
+      color: var(--mm-muted);
+      font-size: 0.8125rem;
+    }
+    .mix-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 0.75rem;
+      align-items: center;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--mm-border);
+    }
+    .mix-item:last-child { border-bottom: 0; }
+    .mix-label { overflow-wrap: anywhere; }
+    .mix-count {
+      min-width: 2rem;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .mix-item .bar-track { grid-column: 1 / -1; margin-top: 0; }
+    .contributor-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .contributor-table th {
+      padding: 0.5rem;
+      border-bottom: 1px solid var(--mm-border);
+      color: var(--mm-muted);
+      font-size: 0.75rem;
+      text-align: left;
+      text-transform: uppercase;
+    }
+    .contributor-table td {
+      padding: 0.5rem;
+      border-bottom: 1px solid var(--mm-border);
+      overflow-wrap: anywhere;
+    }
+    .contributor-table tr:last-child td { border-bottom: 0; }
+    .contributor-table .numeric {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .table-scroll { overflow-x: auto; }
+    .no-data {
+      padding: 0.5rem 0;
+      color: var(--mm-muted);
+      font-size: 0.875rem;
+      font-style: italic;
+    }
+    .map-wrapper {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--mm-border);
+      border-radius: 6px;
+    }
+    #map { width: 100%; height: 420px; }
+    #map-style {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      max-width: calc(100% - 16px);
+      height: 32px;
+      padding: 0 0.5rem;
+      border: 1px solid var(--mm-border);
+      border-radius: 4px;
+      background: var(--mm-surface);
+      color: var(--mm-text);
+      font: 600 0.8125rem system-ui, -apple-system, sans-serif;
+    }
+    .report-note {
+      padding: 0 0.25rem 1rem;
+      color: var(--mm-muted);
+      font-size: 0.8125rem;
+    }
+    @media (max-width: 760px) {
+      body { padding: 0.75rem; }
+      .page-header { padding: 1rem; }
+      .content-grid { grid-template-columns: 1fr; }
+      .contributor-table { min-width: 480px; }
+    }
+/**
+ * Shared report shell inspired by the Quest Definition Creator.
+ *
+ * @format
+ */
+
+:root {
+  color-scheme: light;
+  --mm-font-family:
+    "Open Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --mm-content-width: 1820px;
+  --mm-panel-padding: 0.9rem;
+  --mm-panel-background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mm-surface) 96%, transparent),
+    color-mix(in srgb, var(--mm-surface-muted) 72%, transparent)
+  );
+  --mm-bg: #f5f1fb;
+  --mm-canvas-alt: #ede5fa;
+  --mm-surface: rgba(255, 255, 255, 0.94);
+  --mm-surface-strong: #ffffff;
+  --mm-surface-muted: #f8f3ff;
+  --mm-text: #20142f;
+  --mm-muted: #645778;
+  --mm-muted-strong: #837798;
+  --mm-border: rgba(88, 35, 173, 0.16);
+  --mm-primary: #5f22c9;
+  --mm-primary-rgb: 95, 34, 201;
+  --mm-primary-950: #250043;
+  --mm-primary-900: #33006f;
+  --mm-primary-800: #4d1497;
+  --mm-primary-700: #6730b7;
+  --mm-primary-600: #8451d9;
+  --mm-primary-500: #a275ef;
+  --mm-primary-soft: #f1e9ff;
+  --mm-primary-soft-rgb: 241, 233, 255;
+  --mm-link: #5120aa;
+  --mm-link-hover: #35146f;
+  --mm-accent: var(--mm-primary);
+  --mm-accent-contrast: #ffffff;
+  --mm-accent-soft: var(--mm-primary-soft);
+  --mm-contributor-highlight: #007f73;
+  --mm-brand-gold: var(--mm-border);
+  --mm-panel-shadow:
+    0 22px 48px rgba(47, 16, 103, 0.12), 0 3px 12px rgba(29, 16, 58, 0.05);
+  --mm-soft-shadow: 0 18px 36px rgba(62, 22, 132, 0.1);
+  --mm-radius-sm: 0.35rem;
+  --mm-radius-md: 0.5rem;
+  --mm-radius-lg: 0.65rem;
+  --mm-radius-xl: 0.8rem;
+  --mm-radius-pill: 999px;
+  --mm-nav-control-width: 11.05rem;
+  --mm-nav-control-height: 2.05rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mm-bg: #120b1c;
+  --mm-canvas-alt: #1c1229;
+  --mm-surface: rgba(25, 17, 38, 0.94);
+  --mm-surface-strong: #1b112a;
+  --mm-surface-muted: #241538;
+  --mm-text: #f5efff;
+  --mm-muted: #cdbfe7;
+  --mm-muted-strong: #ab9bc6;
+  --mm-border: rgba(192, 165, 255, 0.18);
+  --mm-primary: #bb95ff;
+  --mm-primary-rgb: 187, 149, 255;
+  --mm-primary-950: #12091d;
+  --mm-primary-900: #201033;
+  --mm-primary-800: #5a2db7;
+  --mm-primary-700: #7c4fdd;
+  --mm-primary-600: #9a74f2;
+  --mm-primary-500: #c7a7ff;
+  --mm-primary-soft: #2a1841;
+  --mm-primary-soft-rgb: 42, 24, 65;
+  --mm-link: #d8c1ff;
+  --mm-link-hover: #ecdcff;
+  --mm-accent: var(--mm-primary);
+  --mm-accent-contrast: #12091d;
+  --mm-accent-soft: var(--mm-primary-soft);
+  --mm-contributor-highlight: #4dd7c8;
+  --mm-brand-gold: var(--mm-border);
+  --mm-panel-shadow:
+    0 24px 54px rgba(5, 3, 10, 0.46), 0 3px 12px rgba(0, 0, 0, 0.2);
+  --mm-soft-shadow: 0 18px 40px rgba(7, 4, 14, 0.46);
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--mm-text);
+  background-color: var(--mm-bg);
+  background-image:
+    radial-gradient(
+      48rem 30rem at -10% -10%,
+      rgba(var(--mm-primary-rgb), 0.16),
+      transparent 60%
+    ),
+    radial-gradient(
+      38rem 26rem at 105% 0%,
+      rgba(var(--mm-primary-rgb), 0.12),
+      transparent 58%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--mm-canvas-alt) 68%, transparent),
+      transparent 22rem
+    ),
+    linear-gradient(
+      180deg,
+      var(--mm-bg),
+      color-mix(in srgb, var(--mm-bg) 92%, #09060f)
+    );
+  background-attachment: fixed;
+  font-family: var(--mm-font-family);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+::selection {
+  color: var(--mm-text);
+  background: rgba(var(--mm-primary-rgb), 0.2);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+a {
+  color: var(--mm-link);
+  text-decoration-color: rgba(var(--mm-primary-rgb), 0.32);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--mm-link-hover);
+  text-decoration-color: currentColor;
+}
+
+.skip-link {
+  top: -3rem;
+  left: 0.75rem;
+  z-index: 1100;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--mm-primary-900);
+  color: #ffffff;
+  box-shadow: var(--mm-panel-shadow);
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+.report-navbar {
+  position: relative;
+  padding-block: 0.25rem;
+  color: #ffffff;
+  background: linear-gradient(
+    120deg,
+    var(--mm-primary-950) 0%,
+    var(--mm-primary-900) 34%,
+    color-mix(in srgb, var(--mm-primary-700) 88%, #ffffff 12%) 100%
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px rgba(22, 10, 44, 0.28);
+}
+
+.report-navbar::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  content: "";
+}
+
+.report-navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(100%, var(--mm-content-width));
+  min-height: 4rem;
+  margin: 0 auto;
+  padding: 0.25rem 1rem;
+}
+
+.report-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.report-brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--mm-radius-lg);
+  background: linear-gradient(180deg, #ffffff, #efe7ff);
+  color: #5f22c9;
+  box-shadow:
+    0 12px 24px rgba(23, 10, 49, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.report-brand-mark svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: currentColor;
+}
+
+.report-brand-copy {
+  min-width: 0;
+}
+
+.report-brand-title,
+.report-brand-subtitle {
+  display: block;
+}
+
+.report-brand-title {
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.report-brand-subtitle {
+  margin-top: 0.12rem;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 0.76rem;
+}
+
+.report-nav-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.report-theme-group {
+  display: inline-flex;
+  width: var(--mm-nav-control-width);
+  height: var(--mm-nav-control-height);
+  padding: 0.12rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--mm-radius-sm);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.report-export-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: fit-content;
+  height: var(--mm-nav-control-height);
+  padding: 0 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--mm-radius-sm);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease;
+}
+
+.report-export-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.report-export-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.report-export-icon {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.report-theme-button {
+  min-width: 3.4rem;
+  height: 100%;
+  padding: 0 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--mm-radius-sm);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease;
+}
+
+.report-theme-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.report-theme-button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(22, 9, 42, 0.18);
+}
+
+.report-theme-button:not(:first-child) {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.report-theme-button:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.report-theme-button:focus-visible,
+.report-navbar a:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.report-breadcrumb-bar {
+  border-bottom: 1px solid var(--mm-border);
+  background: color-mix(in srgb, var(--mm-surface-muted) 84%, transparent);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(16px);
+}
+
+.report-breadcrumb-inner {
+  width: min(100%, var(--mm-content-width));
+  margin: 0 auto;
+  padding: 0.48rem 1.5rem;
+}
+
+.report-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  color: var(--mm-muted-strong);
+  font-size: 0.78rem;
+  list-style: none;
+}
+
+.report-breadcrumbs li + li::before {
+  margin-right: 0.5rem;
+  color: rgba(var(--mm-primary-rgb), 0.52);
+  content: "/";
+}
+
+.report-breadcrumbs [aria-current="page"] {
+  color: var(--mm-text);
+  font-weight: 600;
+}
+
+.report-main {
+  width: min(100%, var(--mm-content-width));
+  max-width: none;
+  margin: 0 auto;
+  padding: 1.25rem 0.75rem 1.5rem;
+}
+
+.report-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  padding: var(--mm-panel-padding);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mm-primary-soft) 62%, var(--mm-surface) 38%),
+    var(--mm-surface)
+  );
+  box-shadow: var(--mm-panel-shadow);
+}
+
+.report-hero::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  border-radius: calc(var(--mm-radius-xl) - 1px) calc(var(--mm-radius-xl) - 1px)
+    0 0;
+  background: linear-gradient(
+    90deg,
+    var(--mm-primary-700),
+    var(--mm-primary-500)
+  );
+  content: "";
+}
+
+.report-hero-copy {
+  min-width: 0;
+}
+
+.report-eyebrow {
+  margin: 0 0 0.28rem;
+  color: var(--mm-primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.report-hero h1 {
+  margin: 0;
+  color: var(--mm-text);
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.report-subtitle {
+  margin: 0.35rem 0 0;
+  color: var(--mm-muted);
+  font-size: 0.92rem;
+}
+
+.report-description {
+  max-width: 76rem;
+  margin: 0.65rem 0 0;
+  color: var(--mm-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.report-hero-meta {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.report-pill,
+.card-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid rgba(var(--mm-primary-rgb), 0.2);
+  border-radius: var(--mm-radius-pill);
+  background: color-mix(in srgb, var(--mm-primary-soft) 88%, transparent);
+  color: var(--mm-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.metric-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 6rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.32rem;
+  overflow: hidden;
+  padding: var(--mm-panel-padding);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: var(--mm-panel-background);
+  box-shadow: var(--mm-panel-shadow);
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.metric-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: 0 var(--mm-radius-pill) var(--mm-radius-pill) 0;
+  background: linear-gradient(
+    180deg,
+    var(--mm-primary),
+    rgba(var(--mm-primary-rgb), 0.2)
+  );
+  content: "";
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--mm-primary-rgb), 0.28);
+  box-shadow: var(--mm-soft-shadow);
+}
+
+.metric-card:hover,
+.metric-card:focus-visible {
+  color: var(--mm-text);
+}
+
+.metric-card:focus-visible {
+  outline: 3px solid var(--mm-primary);
+  outline-offset: 3px;
+}
+
+.metric-card:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+.report-main h2[id],
+.report-main h3[id] {
+  scroll-margin-top: 1.25rem;
+}
+
+.report-main h2[id]:focus-visible,
+.report-main h3[id]:focus-visible {
+  outline: 2px solid var(--mm-primary);
+  outline-offset: 0.25rem;
+  border-radius: var(--mm-radius-sm);
+}
+
+.metric-value {
+  display: block;
+  color: var(--mm-text);
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.metric-label {
+  color: var(--mm-muted);
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+  align-items: start;
+}
+
+.section-card,
+.card,
+.media-section,
+.questions-section {
+  min-width: 0;
+  margin-bottom: 0.9rem;
+  padding: var(--mm-panel-padding);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: var(--mm-panel-background);
+  box-shadow: var(--mm-panel-shadow);
+  backdrop-filter: blur(16px);
+}
+
+.section-heading,
+.card-header,
+.questions-section .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+
+.section-heading h2,
+.card-header h3,
+.questions-section .section-header h3,
+.media-section h2 {
+  margin: 0;
+  color: var(--mm-text);
+  font-size: 0.98rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+.section-heading h2::before,
+.card-header h3::before,
+.questions-section .section-header h3::before,
+.media-section h2::before {
+  display: inline-block;
+  width: 0.35rem;
+  height: 0.95rem;
+  margin-right: 0.55rem;
+  border-radius: var(--mm-radius-pill);
+  background: var(--mm-primary);
+  vertical-align: -0.12rem;
+  content: "";
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+  align-items: start;
+}
+
+.cards-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cards-column > .card:last-child {
+  margin-bottom: 0;
+}
+
+.map-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 450px;
+  min-height: 280px;
+  max-height: 80vh;
+  margin-bottom: 0.9rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: var(--mm-surface-muted);
+  box-shadow: var(--mm-soft-shadow);
+}
+
+.activity-map-layout {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
+  align-items: stretch;
+  margin-bottom: 0.9rem;
+}
+
+.activity-map-layout > .map-wrapper {
+  grid-column: span 3;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.activity-map-layout > .location-photo-card {
+  grid-column: span 2;
+  margin-bottom: 0;
+}
+
+.location-photo-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 450px;
+  min-height: 280px;
+  max-height: 80vh;
+  overflow: hidden;
+}
+
+.location-photo-card .card-header {
+  flex: 0 0 auto;
+  margin-bottom: 0.4rem;
+}
+
+.location-photo-description {
+  flex: 0 0 auto;
+  margin-bottom: 0.65rem;
+  color: var(--mm-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.location-photo-empty {
+  color: var(--mm-muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+
+.location-photo-empty[hidden],
+.location-photo-grid[hidden] {
+  display: none;
+}
+
+.location-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 0.65rem;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 0.2rem;
+  list-style: none;
+}
+
+.location-photo-item {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--mm-radius-md);
+}
+
+.location-photo-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: var(--mm-surface-muted);
+  cursor: pointer;
+}
+
+.location-photo-trigger:focus-visible,
+.location-photo-provider:focus-visible,
+.location-photo-locate:focus-visible {
+  outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.location-photo-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.location-photo-unavailable {
+  display: grid;
+  height: 100%;
+  min-height: 4.5rem;
+  place-items: center;
+  padding: 0.4rem;
+  color: var(--mm-muted);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.location-photo-image[hidden],
+.location-photo-unavailable[hidden] {
+  display: none;
+}
+
+.location-photo-marker,
+.location-photo-provider {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  max-width: calc(100% - 2.2rem);
+  font-size: 0.625rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px var(--mm-surface-strong);
+}
+
+.location-photo-marker {
+  top: 0.35rem;
+  left: 0.35rem;
+  color: var(--mm-text);
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.76);
+}
+
+.location-photo-provider {
+  bottom: 0.35rem;
+  right: 0.35rem;
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 0.2rem;
+  color: var(--mm-text);
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+.location-photo-locate {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0.2rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-pill);
+  color: var(--mm-text);
+  background: color-mix(in srgb, var(--mm-surface-strong) 82%, transparent);
+  box-shadow: 0 2px 8px rgba(var(--mm-primary-rgb), 0.16);
+  cursor: pointer;
+}
+
+.location-photo-locate svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
+.location-photo-locate:hover:not(:disabled) {
+  background: var(--mm-primary-soft);
+}
+
+.location-photo-locate:focus-visible {
+  outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.location-photo-locate:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+#map {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.map-wrapper.map-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  resize: none;
+  border-radius: 0;
+}
+
+.map-wrapper.map-expanded #map {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.map-attribution {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.2rem;
+  z-index: 4;
+  max-width: calc(100% - 0.8rem);
+  color: var(--mm-muted);
+  font-size: 0.625rem;
+  line-height: 1.25;
+  text-align: right;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px var(--mm-surface-strong);
+}
+
+.map-attribution a {
+  color: var(--mm-text);
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+.map-wrapper .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: var(--mm-surface-strong);
+  box-shadow: var(--mm-soft-shadow);
+}
+
+.map-wrapper .maplibregl-ctrl-group button {
+  background-color: transparent;
+}
+
+.map-wrapper .maplibregl-ctrl-group button + button {
+  border-top-color: var(--mm-border);
+}
+
+.map-wrapper .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--mm-primary-soft) 80%, transparent);
+}
+
+.map-wrapper .maplibregl-ctrl-group button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--mm-primary);
+}
+
+:root[data-theme="dark"]
+  .map-wrapper
+  .maplibregl-ctrl-group
+  .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+.map-legend {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 0.65rem;
+  z-index: 4;
+  max-width: calc(100% - 1.3rem);
+}
+
+.map-legend > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 2.2rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: color-mix(in srgb, var(--mm-surface-strong) 94%, transparent);
+  box-shadow: 0 6px 16px rgba(24, 13, 43, 0.14);
+  color: var(--mm-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.map-legend > summary::-webkit-details-marker {
+  display: none;
+}
+
+.map-legend > summary::after {
+  color: var(--mm-primary);
+  content: "+";
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.map-legend[open] > summary::after {
+  content: "−";
+}
+
+.map-legend > summary:focus-visible,
+.map-legend-items:focus-visible {
+  outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.map-legend-items {
+  position: absolute;
+  bottom: calc(100% + 0.35rem);
+  left: 0;
+  display: grid;
+  gap: 0.3rem;
+  width: max-content;
+  min-width: 10rem;
+  max-width: min(16rem, calc(100vw - 2rem));
+  max-height: min(45vh, 18rem);
+  overflow: auto;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: color-mix(in srgb, var(--mm-surface-strong) 96%, transparent);
+  box-shadow: var(--mm-panel-shadow);
+  color: var(--mm-text);
+  list-style: none;
+  backdrop-filter: blur(14px);
+}
+
+.map-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.4rem;
+  overflow-wrap: anywhere;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+}
+
+.map-legend-swatch {
+  display: block;
+  flex: 0 0 0.9rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  overflow: visible;
+}
+
+.map-legend-empty {
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+}
+
+#map-style,
+#btn-expand {
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: var(--mm-surface-strong);
+  color: var(--mm-text);
+  box-shadow: 0 6px 16px rgba(24, 13, 43, 0.14);
+}
+
+#map-style {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 2;
+  width: 9.5rem;
+  max-width: calc(100% - 5rem);
+  height: 2.2rem;
+  padding: 0 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#btn-expand {
+  position: absolute;
+  top: 0.65rem;
+  right: 10.55rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  cursor: pointer;
+}
+
+#btn-expand svg {
+  fill: currentColor;
+}
+
+#map-style:focus-visible,
+#btn-expand:focus-visible,
+.mm-popup-nav:focus-visible,
+.mm-popup-view-btn:focus-visible,
+.mm-popup-photo-btn:focus-visible,
+.showcase-btn:focus-visible,
+.q-gallery-btn:focus-visible,
+.modal-btn:focus-visible {
+  outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.breakdown-table,
+.question-table,
+.choices-table,
+.contributor-table {
+  color: var(--mm-text);
+}
+
+.breakdown-table th,
+.question-table th,
+.choices-table th,
+.contributor-table th {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--mm-border);
+  background: color-mix(in srgb, var(--mm-primary-soft) 62%, var(--mm-surface));
+  color: var(--mm-muted);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.breakdown-table td,
+.question-table td,
+.choices-table td,
+.contributor-table td {
+  border-bottom: 1px solid color-mix(in srgb, var(--mm-border) 72%, transparent);
+}
+
+.breakdown-table tbody tr:hover td,
+.question-table tbody tr:hover td,
+.contributor-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--mm-primary-soft) 42%, transparent);
+}
+
+[data-contributor-table] tbody tr {
+  cursor: pointer;
+}
+
+[data-contributor-table] tbody tr:focus-within td {
+  background: color-mix(in srgb, var(--mm-primary-soft) 42%, transparent);
+}
+
+.contributor-map-button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mm-link);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  cursor: pointer;
+}
+
+.contributor-map-button:hover {
+  text-decoration-color: currentColor;
+}
+
+.contributor-map-button:focus-visible {
+  border-radius: var(--mm-radius-sm);
+  outline: 2px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.bar-track {
+  border-radius: var(--mm-radius-pill);
+}
+
+.card-count {
+  min-height: 1.55rem;
+  padding: 0.16rem 0.58rem;
+  font-size: 0.72rem;
+}
+
+.no-data,
+.report-note,
+.event-meta,
+.event-breakdown,
+.cat-total,
+.q-count {
+  color: var(--mm-muted);
+}
+
+.event-item,
+.mix-item {
+  border-color: var(--mm-border);
+}
+
+.event-total,
+.mix-count {
+  color: var(--mm-primary);
+}
+
+.event-item,
+.mix-item,
+.contributor-table tr,
+.breakdown-table tr {
+  transition: background-color 0.16s ease;
+}
+
+.cat-summary,
+.q-summary {
+  border-radius: var(--mm-radius-md);
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.cat-summary:hover,
+.q-summary:hover,
+.cat-details[open] > .cat-summary,
+.q-details[open] > .q-summary {
+  background: color-mix(in srgb, var(--mm-primary-soft) 62%, transparent);
+  color: var(--mm-primary);
+}
+
+.cat-details,
+.q-details {
+  border-color: var(--mm-border);
+}
+
+.question-table .choice-row td {
+  background: color-mix(in srgb, var(--mm-surface-muted) 72%, transparent);
+}
+
+.showcase-list {
+  padding: 0.55rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: var(--mm-panel-background);
+  box-shadow: var(--mm-panel-shadow);
+}
+
+.showcase-btn,
+.showcase-img,
+.picture-list img,
+.slideshow-list img,
+.q-gallery-btn,
+.mm-popup-nav,
+.mm-popup-view-btn,
+.mm-popup-photo-btn,
+.video-player,
+.video-frame {
+  border-radius: var(--mm-radius-md);
+}
+
+#photo-modal {
+  border-radius: var(--mm-radius-xl);
+}
+
+#modal-img {
+  border-radius: var(--mm-radius-md);
+}
+
+.cat-summary:focus-visible,
+.q-summary:focus-visible,
+.modal-image-link:focus-visible {
+  border-radius: var(--mm-radius-sm);
+}
+
+.modal-btn {
+  border-radius: var(--mm-radius-md);
+}
+
+.report-main .media-section h2 {
+  margin-bottom: 0.85rem;
+}
+
+.quote-list blockquote {
+  padding: 0.35rem 0 0.35rem 0.9rem;
+  border-left: 3px solid var(--mm-primary);
+}
+
+.maplibregl-popup-content {
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-lg);
+  background: var(--mm-surface-strong);
+  box-shadow: var(--mm-panel-shadow);
+  color: var(--mm-text);
+}
+
+.maplibregl-popup-close-button {
+  position: absolute;
+  top: 0.375rem;
+  right: 1.25rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.25rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-sm);
+  background: var(--mm-surface-muted);
+  color: var(--mm-text);
+  font: 600 1rem/1 var(--mm-font-family);
+}
+
+.maplibregl-popup-close-button:hover {
+  background: var(--mm-accent-soft);
+}
+
+.maplibregl-popup-close-button:focus-visible {
+  outline: 2px solid var(--mm-accent);
+  outline-offset: 2px;
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--mm-surface-strong);
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--mm-surface-strong);
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--mm-surface-strong);
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--mm-surface-strong);
+}
+
+.report-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  width: 100%;
+  padding: 0.35rem 1rem;
+  color: var(--mm-muted-strong);
+  font-size: 0.78rem;
+  background: color-mix(in srgb, var(--mm-surface) 80%, transparent);
+  border-top: 1px solid var(--mm-border);
+}
+
+.report-footer a {
+  color: var(--mm-muted-strong);
+  text-decoration-color: rgba(var(--mm-primary-rgb), 0.3);
+}
+
+.report-footer a:hover {
+  color: var(--mm-text);
+}
+
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .report-main {
+    padding: 1rem 0.75rem 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .report-navbar-inner {
+    flex-wrap: wrap;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .report-brand {
+    flex: 1 1 12rem;
+  }
+
+  .report-nav-actions {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+
+  .report-breadcrumb-inner {
+    padding: 0.45rem 0.85rem;
+  }
+
+  .report-main {
+    padding: 1rem 0.75rem 1.5rem;
+  }
+
+  .report-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: var(--mm-panel-padding);
+  }
+
+  .report-hero-meta {
+    justify-content: flex-start;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .metric-card {
+    min-height: 5.2rem;
+    padding: var(--mm-panel-padding);
+  }
+
+  .section-card,
+  .card,
+  .media-section,
+  .questions-section {
+    padding: var(--mm-panel-padding);
+  }
+
+  .content-grid,
+  .cards-grid {
+    gap: 0.65rem;
+  }
+
+  #map-style {
+    right: 0.5rem;
+    width: 8.5rem;
+  }
+
+  #btn-expand {
+    right: 9.5rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  :root {
+    --mm-panel-padding: 0.75rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .activity-map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .activity-map-layout > .map-wrapper,
+  .activity-map-layout > .location-photo-card {
+    grid-column: 1 / -1;
+  }
+
+  .location-photo-card {
+    height: min(450px, 70vh);
+    min-height: 260px;
+  }
+
+  .location-photo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-brand-subtitle {
+    max-width: 17rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .map-wrapper,
+  .location-photo-card {
+    height: 380px;
+    min-height: 280px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header class="report-navbar" role="banner">
+    <div class="report-navbar-inner">
+      <div class="report-brand">
+        <span class="report-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2.5a7 7 0 0 0-7 7c0 5.2 7 12 7 12s7-6.8 7-12a7 7 0 0 0-7-7Zm0 10.1a3.1 3.1 0 1 1 0-6.2 3.1 3.1 0 0 1 0 6.2Z"></path>
+          </svg>
+        </span>
+        <span class="report-brand-copy">
+          <span class="report-brand-title">Mapping Momentum</span>
+          <span class="report-brand-subtitle">Contribution reports</span>
+        </span>
+      </div>
+      <div class="report-nav-actions">
+        <div id="theme-toggle" class="report-theme-group" role="group" aria-label="Color theme">
+          <button type="button" class="report-theme-button" data-theme-mode="light" aria-pressed="false">Light</button>
+          <button type="button" class="report-theme-button" data-theme-mode="dark" aria-pressed="false">Dark</button>
+          <button type="button" class="report-theme-button" data-theme-mode="auto" aria-pressed="true">Auto</button>
+        </div>
+        <button type="button"
+                class="report-export-button"
+                data-export-report
+                data-export-filename="move-redmond-aggregate-report.html"
+                aria-label="Export the complete report">
+          <svg class="report-export-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v4h14v-4" />
+          </svg>
+          <span>Export</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="report-breadcrumb-bar">
+    <nav class="report-breadcrumb-inner" aria-label="Breadcrumb">
+      <ol class="report-breadcrumbs">
+        <li>Reports</li>
+        <li>Aggregates</li>
+        <li aria-current="page">Move Redmond</li>
+      </ol>
+    </nav>
+  </div>
+
+  <main id="main-content" class="report-main">
+    <section class="report-hero" aria-labelledby="report-title">
+      <div class="report-hero-copy">
+        <p class="report-eyebrow">Cross-event contribution report</p>
+        <h1 id="report-title">MR Aggregate Contribution Report</h1>
+        <p class="report-subtitle">
+          October 2, 2026 – October 9, 2026 · 2
+          events        </p>
+        <p class="report-description">
+          This is an accounting of people's lived experience on location through the
+          <a href="https://tcat.cs.washington.edu/avivscoutroute/">AVIV ScoutRoute</a>
+          application, collecting data in the
+          <a href="https://github.com/OpenSidewalks/OpenSidewalks-Schema/">OpenSidewalks</a>
+          data schema and enhancing
+          <a href="https://sidewalks.washington.edu/">OS-CONNECT</a>, the sidewalks
+          inventory and accessibility mapping dataset for the state of Washington,
+          developed by the
+          <a href="https://tcat.cs.washington.edu/">Taskar Center for Accessible
+          Technology at the University of Washington</a>.
+        </p>
+      </div>
+      <div class="report-hero-meta">
+        <span class="report-pill">2 events</span>
+        <span class="report-pill">2 reports</span>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="Aggregate summary">
+      <a class="metric-card" href="#contributors-heading">
+        <span class="metric-value">6</span>
+        <span class="metric-label">Contributors</span>
+      </a>
+      <a class="metric-card" href="#events-heading">
+        <span class="metric-value">7</span>
+        <span class="metric-label">Quest answers</span>
+      </a>
+      <a class="metric-card" href="#events-heading">
+        <span class="metric-value">29</span>
+        <span class="metric-label">Notes</span>
+      </a>
+      <a class="metric-card" href="#map-heading">
+        <span class="metric-value">2</span>
+        <span class="metric-label">New map features</span>
+      </a>
+      <a class="metric-card" href="#events-heading">
+        <span class="metric-value">2</span>
+        <span class="metric-label">Events</span>
+      </a>
+    </section>
+
+    <div class="content-grid">
+      <section class="section-card" aria-labelledby="events-heading">
+        <div class="section-heading">
+          <h2 id="events-heading" tabindex="-1">Contributions by event</h2>
+          <span class="card-count">2 reports</span>
+        </div>
+        <ol class="event-list">
+          <li class="event-item">
+            <div class="event-heading">
+              <div>
+                <h3>Move Redmond: Marymoor Village Walk &amp; Talk</h3>
+                <p class="event-meta">
+                  Move Redmond: Marymoor Village Walk &amp; Talk · October 2, 2026 – October 3, 2026
+                </p>
+              </div>
+              <span class="event-total" aria-label="31 total contributions">
+                31
+              </span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" style="width:100.0%"></div>
+            </div>
+            <p class="event-breakdown">
+              5 quest answers
+              · 26 notes
+              (26 unattributed)
+            </p>
+          </li>
+          <li class="event-item">
+            <div class="event-heading">
+              <div>
+                <h3>Move Redmond: Downtown Redmond Walk &amp; Talk</h3>
+                <p class="event-meta">
+                  Move Redmond: Downtown Redmond Walk &amp; Talk · October 8, 2026 – October 9, 2026
+                </p>
+              </div>
+              <span class="event-total" aria-label="5 total contributions">
+                5
+              </span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" style="width:16.129032258064516%"></div>
+            </div>
+            <p class="event-breakdown">
+              2 quest answers
+              · 3 notes
+              (3 unattributed)
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section-card" aria-labelledby="mix-heading">
+        <div class="section-heading">
+          <h2 id="mix-heading" tabindex="-1">Contribution mix by element type</h2>
+        </div>
+        <ul class="mix-list">
+          <li class="mix-item">
+            <span class="mix-label">(unknown)</span>
+            <span class="mix-count">3</span>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" style="width:100.0%"></div>
+            </div>
+          </li>
+          <li class="mix-item">
+            <span class="mix-label">Crossings</span>
+            <span class="mix-count">2</span>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" style="width:66.66666666666666%"></div>
+            </div>
+          </li>
+          <li class="mix-item">
+            <span class="mix-label">Bench</span>
+            <span class="mix-count">1</span>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" style="width:33.33333333333333%"></div>
+            </div>
+          </li>
+          <li class="mix-item">
+            <span class="mix-label">Curbs</span>
+            <span class="mix-count">1</span>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" style="width:33.33333333333333%"></div>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="section-card" aria-labelledby="map-heading">
+      <div class="section-heading">
+        <h2 id="map-heading" tabindex="-1">Where it happened</h2>
+      </div>
+      <div class="map-wrapper" id="map-wrapper">
+        <div id="map" role="region" aria-label="Map of aggregated report contributions"></div>
+        <div class="map-attribution">
+          Data:
+          <a href="https://workspaces.sidewalks.washington.edu/" target="_blank" rel="noopener noreferrer">TDEI Workspaces</a>
+          contributors | Map:
+          <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>
+          • <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>
+          • <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+        </div>
+        <div id="map-marker-controls" class="sr-only" role="group" aria-label="Aggregate map locations"></div>
+        <details class="map-legend" open>
+          <summary>Map Legend</summary>
+          <ul class="map-legend-items" id="map-legend-items" aria-label="Map symbols" tabindex="0"></ul>
+        </details>
+        <label class="sr-only" for="map-style">Basemap style</label>
+        <select id="map-style" aria-label="Basemap style">
+          <option value="positron" selected>Positron</option>
+          <option value="bright">Bright</option>
+          <option value="liberty">Liberty</option>
+          <option value="dark">Dark</option>
+          <option value="fiord">Fiord</option>
+        </select>
+      </div>
+      <p id="map-fallback" class="no-data" hidden>
+        The map could not be loaded. The report totals remain available above.
+      </p>
+    </section>
+
+    <section class="section-card" aria-labelledby="contributors-heading">
+      <div class="section-heading">
+        <h2 id="contributors-heading" tabindex="-1">Contributors</h2>
+        <span class="card-count">6</span>
+      </div>
+      <div class="table-scroll">
+        <table class="contributor-table" data-contributor-table>
+          <caption class="sr-only">Combined quest answers and notes by contributor</caption>
+          <thead>
+            <tr>
+              <th scope="col">Contributor</th>
+              <th scope="col" class="numeric">Quest answers</th>
+              <th scope="col" class="numeric">Notes</th>
+              <th scope="col" class="numeric">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-contributor-user="Participant 1">
+              <td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 1">Participant 1</button></td>
+              <td class="numeric">2</td>
+              <td class="numeric">0</td>
+              <td class="numeric">2</td>
+            </tr>
+            <tr data-contributor-user="Participant 2">
+              <td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 2">Participant 2</button></td>
+              <td class="numeric">1</td>
+              <td class="numeric">0</td>
+              <td class="numeric">1</td>
+            </tr>
+            <tr data-contributor-user="Participant 3">
+              <td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 3">Participant 3</button></td>
+              <td class="numeric">1</td>
+              <td class="numeric">0</td>
+              <td class="numeric">1</td>
+            </tr>
+            <tr data-contributor-user="Participant 4">
+              <td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 4">Participant 4</button></td>
+              <td class="numeric">1</td>
+              <td class="numeric">0</td>
+              <td class="numeric">1</td>
+            </tr>
+            <tr data-contributor-user="Participant 5">
+              <td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 5">Participant 5</button></td>
+              <td class="numeric">1</td>
+              <td class="numeric">0</td>
+              <td class="numeric">1</td>
+            </tr>
+            <tr data-contributor-user="Participant 6">
+              <td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 6">Participant 6</button></td>
+              <td class="numeric">1</td>
+              <td class="numeric">0</td>
+              <td class="numeric">1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="report-note" role="note">
+      29 notes are included in the total but
+      could not be attributed to individual contributors because the source
+      stats do not contain note authors.
+    </p>
+    <p class="report-note">
+      Contributors are matched across reports by their exact username.
+      Quest answers are summed per report; notes are counted separately.
+    </p>
+  </main>
+
+  <footer class="report-footer" aria-label="Site footer">
+    <span>© <a href="https://tcat.cs.washington.edu/" target="_blank" rel="noopener noreferrer">Taskar Center for Accessible Technology</a></span>
+    <span aria-hidden="true">•</span>
+    <a href="https://github.com/TaskarCenterAtUW/mapping-momentum" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span aria-hidden="true">•</span>
+    <a href="https://taskarcenteratuw.github.io/tcat-wiki/workspaces/mapping-momentum/user-manual/" target="_blank" rel="noopener noreferrer">User Manual</a>
+    <span aria-hidden="true">•</span>
+    <span>Mapping Momentum v1.12.0</span>
+  </footer>
+
+  <script>/** @format */
+
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(
+    document.querySelectorAll(".report-theme-button[data-theme-mode]")
+  );
+  var validModes = ["light", "dark", "auto"];
+  var mode = root.dataset.themeMode || "auto";
+  var colorSchemeQuery = window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+  var stylePicker = document.getElementById("map-style");
+  var exportButton = document.querySelector("[data-export-report]");
+
+  if (exportButton) {
+    exportButton.addEventListener("click", function () {
+      var html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      var objectUrl = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = objectUrl;
+      link.download =
+        exportButton.dataset.exportFilename || "mapping-momentum-report.html";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(function () {
+        URL.revokeObjectURL(objectUrl);
+      }, 0);
+    });
+  }
+
+  function resolveTheme() {
+    if (mode !== "auto") return mode;
+    return colorSchemeQuery && colorSchemeQuery.matches ? "dark" : "light";
+  }
+
+  function syncMapStyle(theme) {
+    var preferredStyle = theme === "dark" ? "fiord" : "positron";
+    if (!stylePicker || stylePicker.value === preferredStyle) return;
+    stylePicker.value = preferredStyle;
+    stylePicker.dispatchEvent(new Event("change"));
+  }
+
+  function syncButtons() {
+    buttons.forEach(function (button) {
+      var selected = button.dataset.themeMode === mode;
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  function applyTheme(syncMap) {
+    var theme = resolveTheme();
+    root.dataset.themeMode = mode;
+    root.dataset.theme = theme;
+    root.dataset.bsTheme = theme;
+    syncButtons();
+    if (syncMap) {
+      syncMapStyle(root.dataset.theme);
+      syncMapStyle(document.documentElement.dataset.theme);
+    }
+  }
+
+  buttons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      var nextMode = button.dataset.themeMode;
+      if (validModes.indexOf(nextMode) === -1) return;
+
+      mode = nextMode;
+      try {
+        window.localStorage.setItem("mapping-momentum-theme-mode", mode);
+      } catch (error) {
+        console.warn("Theme preference could not be saved.", error);
+      }
+
+      var nextTheme = resolveTheme();
+      applyTheme(false);
+      syncMapStyle(nextTheme);
+    });
+  });
+
+  if (colorSchemeQuery) {
+    var onColorSchemeChange = function () {
+      if (mode === "auto") applyTheme(true);
+    };
+    if (typeof colorSchemeQuery.addEventListener === "function") {
+      colorSchemeQuery.addEventListener("change", onColorSchemeChange);
+    } else if (typeof colorSchemeQuery.addListener === "function") {
+      colorSchemeQuery.addListener(onColorSchemeChange);
+    }
+  }
+
+  var reportUi = window.MappingMomentumReport || {};
+  window.MappingMomentumReport = reportUi;
+
+  var knownCategoryShapes = {
+    "bus stops": "triangle",
+    crossings: "diamond",
+    curbs: "square",
+    sidewalks: "circle",
+    intersections: "pentagon",
+    "street lamps": "star",
+    unknown: "hexagon",
+    "(unknown)": "hexagon",
+    uncategorized: "hexagon",
+  };
+
+  function displayCategory(category) {
+    return typeof category === "string" && category.trim()
+      ? category.trim()
+      : "Uncategorized";
+  }
+
+  function categoryShapeMap(categories) {
+    var labelsByCategory = new Map();
+    (categories || []).forEach(function (category) {
+      var key = typeof category === "string" && category.trim() ? category : "";
+      labelsByCategory.set(key, displayCategory(key));
+    });
+
+    var shapeMap = Object.create(null);
+    var fallbackCategories = [];
+    var usedShapes = new Set();
+    Array.from(labelsByCategory.entries())
+      .sort(function (left, right) {
+        return left[1].localeCompare(right[1]);
+      })
+      .forEach(function (entry) {
+        var normalized = entry[1].toLowerCase();
+        var knownShape = Object.prototype.hasOwnProperty.call(
+          knownCategoryShapes,
+          normalized
+        )
+          ? knownCategoryShapes[normalized]
+          : null;
+        if (knownShape && !usedShapes.has(knownShape)) {
+          shapeMap[entry[0]] = knownShape;
+          usedShapes.add(knownShape);
+        } else {
+          fallbackCategories.push(entry[0]);
+        }
+      });
+
+    fallbackCategories.forEach(function (category, index) {
+      shapeMap[category] = "polygon-" + (7 + index);
+    });
+    return shapeMap;
+  }
+
+  function regularPolygonPoints(sides, radius, rotation) {
+    var points = [];
+    for (var index = 0; index < sides; index += 1) {
+      var angle = rotation + (index * Math.PI * 2) / sides;
+      points.push(
+        (16 + Math.cos(angle) * radius).toFixed(2) +
+          "," +
+          (16 + Math.sin(angle) * radius).toFixed(2)
+      );
+    }
+    return points.join(" ");
+  }
+
+  function starPoints(radius, innerRadius) {
+    var points = [];
+    for (var index = 0; index < 10; index += 1) {
+      var angle = -Math.PI / 2 + (index * Math.PI) / 5;
+      var currentRadius = index % 2 === 0 ? radius : innerRadius;
+      points.push(
+        (16 + Math.cos(angle) * currentRadius).toFixed(2) +
+          "," +
+          (16 + Math.sin(angle) * currentRadius).toFixed(2)
+      );
+    }
+    return points.join(" ");
+  }
+
+  function polygonSides(shape) {
+    if (shape === "triangle") return 3;
+    if (shape === "diamond") return 4;
+    if (shape === "pentagon") return 5;
+    if (shape === "hexagon") return 6;
+    var match = /^polygon-(\d+)$/.exec(shape);
+    return match ? Math.max(3, Number(match[1])) : 6;
+  }
+
+  function makeShapePath(shape, color) {
+    var svgNamespace = "http://www.w3.org/2000/svg";
+    var node;
+    if (shape === "circle") {
+      node = document.createElementNS(svgNamespace, "circle");
+      node.setAttribute("cx", "16");
+      node.setAttribute("cy", "16");
+      node.setAttribute("r", "11.5");
+    } else if (shape === "square") {
+      node = document.createElementNS(svgNamespace, "rect");
+      node.setAttribute("x", "4.5");
+      node.setAttribute("y", "4.5");
+      node.setAttribute("width", "23");
+      node.setAttribute("height", "23");
+      node.setAttribute("rx", "1.5");
+    } else if (shape === "star") {
+      node = document.createElementNS(svgNamespace, "polygon");
+      node.setAttribute("points", starPoints(13, 5.8));
+    } else if (shape === "cross") {
+      node = document.createElementNS(svgNamespace, "path");
+      node.setAttribute("d", "M11 3h10v8h8v10h-8v8H11v-8H3V11h8z");
+    } else {
+      node = document.createElementNS(svgNamespace, "polygon");
+      node.setAttribute(
+        "points",
+        regularPolygonPoints(polygonSides(shape), 12, -Math.PI / 2)
+      );
+    }
+
+    node.setAttribute("fill", color || "#5f22c9");
+    node.setAttribute("stroke", "currentColor");
+    node.setAttribute("stroke-width", "2.5");
+    node.setAttribute("stroke-linejoin", "round");
+    return node;
+  }
+
+  reportUi.renderMapLegend = function (markers, colorForCategory) {
+    var list = document.getElementById("map-legend-items");
+    if (!list) return categoryShapeMap([]);
+
+    while (list.firstChild) list.removeChild(list.firstChild);
+
+    var categories = new Map();
+    var hasNotes = false;
+    (markers || []).forEach(function (marker) {
+      if (!marker) return;
+      if (marker.kind === "note") {
+        hasNotes = true;
+        return;
+      }
+
+      var category = typeof marker.category === "string" ? marker.category : "";
+      var key = category.trim() ? category : "";
+      categories.set(key, displayCategory(key));
+    });
+
+    var shapes = categoryShapeMap(Array.from(categories.keys()));
+
+    function appendItem(label, color, shape) {
+      var item = document.createElement("li");
+      item.className = "map-legend-item";
+
+      var swatch = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg"
+      );
+      swatch.classList.add("map-legend-swatch");
+      swatch.setAttribute("viewBox", "0 0 32 32");
+      swatch.setAttribute("aria-hidden", "true");
+      swatch.setAttribute("focusable", "false");
+      swatch.dataset.shape = shape;
+      swatch.appendChild(makeShapePath(shape, color));
+
+      var text = document.createElement("span");
+      text.textContent = label;
+      item.appendChild(swatch);
+      item.appendChild(text);
+      list.appendChild(item);
+    }
+
+    Array.from(categories.entries())
+      .sort(function (left, right) {
+        return left[1].localeCompare(right[1]);
+      })
+      .forEach(function (entry) {
+        appendItem(entry[1], colorForCategory(entry[0]), shapes[entry[0]]);
+      });
+
+    if (hasNotes) appendItem("Notes", "#6c757d", "cross");
+
+    if (list.childElementCount === 0) {
+      var emptyItem = document.createElement("li");
+      emptyItem.className = "map-legend-empty";
+      emptyItem.textContent = "No map locations";
+      list.appendChild(emptyItem);
+    }
+
+    return shapes;
+  };
+
+  reportUi.markerIconName = function (shape) {
+    return "mm-report-marker-" + shape;
+  };
+
+  function markerShapePoints(shape) {
+    if (shape === "square") {
+      return [
+        [4.5, 4.5],
+        [27.5, 4.5],
+        [27.5, 27.5],
+        [4.5, 27.5],
+      ];
+    }
+    if (shape === "cross") {
+      return [
+        [12, 4],
+        [20, 4],
+        [20, 12],
+        [28, 12],
+        [28, 20],
+        [20, 20],
+        [20, 28],
+        [12, 28],
+        [12, 20],
+        [4, 20],
+        [4, 12],
+        [12, 12],
+      ];
+    }
+    if (shape === "star") {
+      return starPoints(12, 5.2)
+        .split(" ")
+        .map(function (point) {
+          return point.split(",").map(Number);
+        });
+    }
+    return regularPolygonPoints(polygonSides(shape), 12, -Math.PI / 2)
+      .split(" ")
+      .map(function (point) {
+        return point.split(",").map(Number);
+      });
+  }
+
+  function signedPolygonDistance(x, y, points) {
+    var inside = false;
+    var minDistanceSquared = Infinity;
+
+    for (var index = 0; index < points.length; index += 1) {
+      var first = points[index];
+      var second = points[(index + 1) % points.length];
+      var edgeX = second[0] - first[0];
+      var edgeY = second[1] - first[1];
+      var edgeLengthSquared = edgeX * edgeX + edgeY * edgeY;
+      var along = edgeLengthSquared
+        ? Math.max(
+            0,
+            Math.min(
+              1,
+              ((x - first[0]) * edgeX + (y - first[1]) * edgeY) /
+                edgeLengthSquared
+            )
+          )
+        : 0;
+      var nearestX = first[0] + along * edgeX;
+      var nearestY = first[1] + along * edgeY;
+      var deltaX = x - nearestX;
+      var deltaY = y - nearestY;
+      minDistanceSquared = Math.min(
+        minDistanceSquared,
+        deltaX * deltaX + deltaY * deltaY
+      );
+
+      if (first[1] > y !== second[1] > y) {
+        var crossingX =
+          first[0] + ((y - first[1]) * edgeX) / (second[1] - first[1]);
+        if (x < crossingX) inside = !inside;
+      }
+    }
+
+    var distance = Math.sqrt(minDistanceSquared);
+    return inside ? distance : -distance;
+  }
+
+  function createSdfMarkerImage(shape) {
+    var size = 96;
+    var sdfRange = 16;
+    var data = new Uint8Array(size * size * 4);
+    var points = shape === "circle" ? null : markerShapePoints(shape);
+
+    for (var y = 0; y < size; y += 1) {
+      for (var x = 0; x < size; x += 1) {
+        var shapeX = (x + 0.5) / 2 - 8;
+        var shapeY = (y + 0.5) / 2 - 8;
+        var distance =
+          shape === "circle"
+            ? (11.5 - Math.hypot(shapeX - 16, shapeY - 16)) * 2
+            : signedPolygonDistance(shapeX, shapeY, points) * 2;
+        var alpha = Math.max(0, Math.min(1, 0.5 + distance / sdfRange));
+        var offset = (y * size + x) * 4;
+        data[offset] = 255;
+        data[offset + 1] = 255;
+        data[offset + 2] = 255;
+        data[offset + 3] = Math.round(alpha * 255);
+      }
+    }
+
+    return { width: size, height: size, data: data };
+  }
+
+  reportUi.registerMarkerImages = function (map, markerFeatures) {
+    var shapes = new Set();
+    ((markerFeatures && markerFeatures.features) || []).forEach(
+      function (feature) {
+        if (feature && feature.properties && feature.properties.shape) {
+          shapes.add(feature.properties.shape);
+        }
+      }
+    );
+
+    shapes.forEach(function (shape) {
+      if (shape === "circle") return;
+      var imageName = reportUi.markerIconName(shape);
+      if (map.hasImage(imageName)) return;
+      map.addImage(imageName, createSdfMarkerImage(shape), {
+        pixelRatio: 2,
+        sdf: true,
+      });
+    });
+  };
+
+  applyTheme(true);
+})();</script>
+  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js" crossorigin="anonymous"></script>
+  <script>
+    (function () {
+      'use strict';
+      const STATS = {"report_type":"aggregate","source_type":"workspace","title":"MR Aggregate Contribution Report","period_label":"October 2, 2026 – October 9, 2026","window_start":"2026-10-02T20:02:01+00:00","window_end":"2026-10-09T04:00:00+00:00","event_count":2,"report_count":2,"contributor_count":6,"quest_answer_count":7,"changeset_count":7,"reported_changeset_count":7,"legacy_quest_count_mismatch_event_count":0,"note_count":29,"unattributed_note_count":29,"new_feature_count":2,"events":[{"event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_id":"aviv-scoutroute","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","window_start":"2026-10-02T20:02:01+00:00","window_end":"2026-10-03T01:00:00+00:00","period_label":"October 2, 2026 – October 3, 2026","quest_answer_count":5,"reported_changeset_count":5,"note_count":26,"unattributed_note_count":26,"contribution_count":31,"contributor_count":5,"redact_note_content":true},{"event_id":"2026-10-08-mr-downtown-redmond","event_name":"Move Redmond: Downtown Redmond Walk \u0026 Talk","activity_id":"aviv-scoutroute","activity_label":"Move Redmond: Downtown Redmond Walk \u0026 Talk","window_start":"2026-10-08T22:00:00+00:00","window_end":"2026-10-09T04:00:00+00:00","period_label":"October 8, 2026 – October 9, 2026","quest_answer_count":2,"reported_changeset_count":2,"note_count":3,"unattributed_note_count":3,"contribution_count":5,"contributor_count":2}],"contributions_by_user":[{"user":"Participant 1","quest_answer_count":2,"note_count":0,"contribution_count":2},{"user":"Participant 2","quest_answer_count":1,"note_count":0,"contribution_count":1},{"user":"Participant 3","quest_answer_count":1,"note_count":0,"contribution_count":1},{"user":"Participant 4","quest_answer_count":1,"note_count":0,"contribution_count":1},{"user":"Participant 5","quest_answer_count":1,"note_count":0,"contribution_count":1},{"user":"Participant 6","quest_answer_count":1,"note_count":0,"contribution_count":1}],"quest_type_breakdown":[{"category":"(unknown)","count":3,"photo_count":0},{"category":"Crossings","count":2,"photo_count":0},{"category":"Bench","count":1,"photo_count":0},{"category":"Curbs","count":1,"photo_count":0}],"features_created":[{"feature_type":"node","count":2}],"markers":[{"id":63446,"type":"node","kind":"quest","category":"","lat":47.6675965,"lon":-122.1054466,"geom":null,"tags":{"ext:survey_point":"2","name":"Stop #2: NE 70th St \u0026 176th Ave NE","sp2:acceptable_wait_time":"no","sp2:bike_access_comment":"Difficult for bikes ","sp2:intersection_traversability_comment":"Real weird intersection. Lack of sidewalks and access to both the south and the west."},"readable":{},"photos":[],"user":"Participant 3","timestamp":"2026-10-02T20:55:59Z","versions":[{"action":"modify","user":"Participant 3","timestamp":"2026-10-02T20:55:59Z","changeset":20,"tags":{"ext:survey_point":"2","name":"Stop #2: NE 70th St \u0026 176th Ave NE","sp2:acceptable_wait_time":"no","sp2:bike_access_comment":"Difficult for bikes ","sp2:intersection_traversability_comment":"Real weird intersection. Lack of sidewalks and access to both the south and the west."},"readable":{},"photos":[]}],"text":"","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":63450,"type":"node","kind":"quest","category":"Bench","lat":47.6672591,"lon":-122.1091789,"geom":null,"tags":{"amenity":"bench","ext:gig_complete":"yes","ext:gig_last_updated":"2026-10-02Z","ext:seats:separated":"yes"},"readable":{"ext:seats:separated":"Yes"},"photos":[],"user":"Participant 1","timestamp":"2026-10-02T20:08:32Z","versions":[{"action":"modify","user":"Participant 1","timestamp":"2026-10-02T20:08:32Z","changeset":17,"tags":{"amenity":"bench","ext:gig_complete":"yes","ext:gig_last_updated":"2026-10-02Z","ext:seats:separated":"yes"},"readable":{"ext:seats:separated":{"old":null,"new":"Yes"}},"photos":[]}],"text":"","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":63648,"type":"node","kind":"create","category":"","lat":47.6649814,"lon":-122.1057024,"geom":null,"tags":{"amenity":"bench","ext:notes":"Cafe benches"},"readable":{},"photos":[],"user":"Participant 4","timestamp":"2026-10-02T21:10:28Z","versions":[{"action":"create","user":"Participant 4","timestamp":"2026-10-02T21:10:28Z","changeset":21,"tags":{"amenity":"bench","ext:notes":"Cafe benches"},"readable":{},"photos":[]}],"text":"","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":1,"type":"note","kind":"note","category":"","lat":47.6681437,"lon":-122.1100621,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:36:20Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":2,"type":"note","kind":"note","category":"","lat":47.6669672,"lon":-122.1105427,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:37:19Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":3,"type":"note","kind":"note","category":"","lat":47.6681978,"lon":-122.1102647,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:37:25Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":4,"type":"note","kind":"note","category":"","lat":47.6665583,"lon":-122.110327,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:37:30Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":5,"type":"note","kind":"note","category":"","lat":47.6665723,"lon":-122.1103836,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:39:28Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":6,"type":"note","kind":"note","category":"","lat":47.667355,"lon":-122.1097254,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:39:49Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":7,"type":"note","kind":"note","category":"","lat":47.6678262,"lon":-122.1055613,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:48:58Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":8,"type":"note","kind":"note","category":"","lat":47.6676821,"lon":-122.1066554,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:49:37Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":9,"type":"note","kind":"note","category":"","lat":47.6676697,"lon":-122.1053823,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:50:33Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":10,"type":"note","kind":"note","category":"","lat":47.6674962,"lon":-122.1053032,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:51:08Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":11,"type":"note","kind":"note","category":"","lat":47.6676438,"lon":-122.1053789,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:51:21Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":12,"type":"note","kind":"note","category":"","lat":47.6676398,"lon":-122.1053719,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:52:41Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":13,"type":"note","kind":"note","category":"","lat":47.6676406,"lon":-122.1053528,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:53:57Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":14,"type":"note","kind":"note","category":"","lat":47.6675111,"lon":-122.1055157,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:54:39Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":15,"type":"note","kind":"note","category":"","lat":47.6676595,"lon":-122.1055382,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:55:49Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":16,"type":"note","kind":"note","category":"","lat":47.6652287,"lon":-122.1095344,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T20:55:54Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":17,"type":"note","kind":"note","category":"","lat":47.666956,"lon":-122.1048482,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T21:00:29Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":18,"type":"note","kind":"note","category":"","lat":47.6669256,"lon":-122.1057239,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T21:02:20Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":19,"type":"note","kind":"note","category":"","lat":47.6675465,"lon":-122.1054557,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T21:02:49Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":20,"type":"note","kind":"note","category":"","lat":47.6675532,"lon":-122.1054469,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T21:05:11Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":21,"type":"note","kind":"note","category":"","lat":47.6652884,"lon":-122.1056771,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T21:10:20Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":22,"type":"note","kind":"note","category":"","lat":47.6652887,"lon":-122.1054911,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T21:11:48Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":23,"type":"note","kind":"note","category":"","lat":47.6651966,"lon":-122.1056133,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T21:12:44Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":24,"type":"note","kind":"note","category":"","lat":47.6640551,"lon":-122.1058269,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T21:21:40Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":25,"type":"note","kind":"note","category":"","lat":47.6598081,"lon":-122.095386,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T23:18:07Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":26,"type":"note","kind":"note","category":"","lat":47.6685999,"lon":-122.1070791,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-02T23:20:30Z","versions":[],"text":"(Note content hidden.)","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":7588,"type":"way","kind":"quest","category":"Crossings","lat":47.667585349999996,"lon":-122.10526630000001,"geom":[[47.6674952,-122.1052628],[47.6676755,-122.1052698]],"tags":{"ext:crossing_bike_lane_present":"yes","ext:crossing_control_type":"traffic_signal","ext:crossing_curb_extension":"unsure","ext:crossing_marked_present":"yes","ext:crossing_marking_type":"zebra","ext:crossing_marking_worn":"no","ext:crossing_median_present":"no","ext:crossing_ped_signal_features":"audible;push_button;walk_dont_walk","ext:crossing_possible_vehicle_conflicts":"unsure","ext:crossing_warning_signs":"unsure","footway":"crossing","highway":"footway"},"readable":{"ext:crossing_bike_lane_present":"Yes","ext:crossing_control_type":"Traffic light","ext:crossing_curb_extension":"Not sure","ext:crossing_marked_present":"Yes","ext:crossing_marking_type":"Zebra stripes","ext:crossing_marking_worn":"No","ext:crossing_median_present":"No","ext:crossing_ped_signal_features":"audible;push_button;walk_dont_walk","ext:crossing_possible_vehicle_conflicts":"Cannot tell","ext:crossing_warning_signs":"Not sure"},"photos":[],"user":"Participant 6","timestamp":"2026-10-02T20:55:27Z","versions":[{"action":"modify","user":"Participant 6","timestamp":"2026-10-02T20:55:27Z","changeset":19,"tags":{"ext:crossing_bike_lane_present":"yes","ext:crossing_control_type":"traffic_signal","ext:crossing_curb_extension":"unsure","ext:crossing_marked_present":"yes","ext:crossing_marking_type":"zebra","ext:crossing_marking_worn":"no","ext:crossing_median_present":"no","ext:crossing_ped_signal_features":"audible;push_button;walk_dont_walk","ext:crossing_possible_vehicle_conflicts":"unsure","ext:crossing_warning_signs":"unsure","footway":"crossing","highway":"footway"},"readable":{"ext:crossing_marking_type":{"old":null,"new":"Zebra stripes"},"ext:crossing_bike_lane_present":{"old":null,"new":"Yes"},"ext:crossing_possible_vehicle_conflicts":{"old":null,"new":"Cannot tell"},"ext:crossing_control_type":{"old":null,"new":"Traffic light"},"ext:crossing_median_present":{"old":null,"new":"No"},"ext:crossing_marking_worn":{"old":null,"new":"No"},"ext:crossing_ped_signal_features":{"old":null,"new":"audible;push_button;walk_dont_walk"},"ext:crossing_curb_extension":{"old":null,"new":"Not sure"},"ext:crossing_warning_signs":{"old":null,"new":"Not sure"},"ext:crossing_marked_present":{"old":null,"new":"Yes"}},"photos":[]}],"text":"","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":16223,"type":"way","kind":"quest","category":"Crossings","lat":47.66725005,"lon":-122.10843195,"geom":[[47.6672899,-122.1084499],[47.6672102,-122.108414]],"tags":{"ext:crossing_control_type":"unsure","ext:crossing_marked_present":"yes","ext:crossing_marking_type":"zebra","ext:crossing_marking_worn":"no","ext:crossing_ped_signal_features":"unsure","ext:crossing_vehicle_lane_count":"2","footway":"crossing","highway":"footway"},"readable":{"ext:crossing_control_type":"Cannot tell","ext:crossing_marked_present":"Yes","ext:crossing_marking_type":"Zebra stripes","ext:crossing_marking_worn":"No","ext:crossing_ped_signal_features":"Cannot tell"},"photos":[],"user":"Participant 5","timestamp":"2026-10-02T20:33:58Z","versions":[{"action":"modify","user":"Participant 5","timestamp":"2026-10-02T20:33:58Z","changeset":18,"tags":{"ext:crossing_control_type":"unsure","ext:crossing_marked_present":"yes","ext:crossing_marking_type":"zebra","ext:crossing_marking_worn":"no","ext:crossing_ped_signal_features":"unsure","ext:crossing_vehicle_lane_count":"2","footway":"crossing","highway":"footway"},"readable":{"ext:crossing_marking_type":{"old":null,"new":"Zebra stripes"},"ext:crossing_control_type":{"old":null,"new":"Cannot tell"},"ext:crossing_marking_worn":{"old":null,"new":"No"},"ext:crossing_ped_signal_features":{"old":null,"new":"Cannot tell"},"ext:crossing_marked_present":{"old":null,"new":"Yes"}},"photos":[]}],"text":"","event_id":"2026-10-02-mr-marymoor-village","event_name":"Move Redmond: Marymoor Village Walk \u0026 Talk","activity_label":"Move Redmond: Marymoor Village Walk \u0026 Talk","redact_note_content":true},{"id":48524,"type":"node","kind":"quest","category":"Curbs","lat":47.6747237,"lon":-122.1254414,"geom":null,"tags":{"barrier":"kerb","ext:curb_tactile_paving_presence":"yes","ext:curb_type":"curb_ramp","ext:curb_visible_issue":"none","ext:osm_version":"2","ext:ramp_alignment_with_crossing":"aligned","kerb":"lowered","tactile_paving":"yes"},"readable":{"ext:curb_tactile_paving_presence":"Yes","ext:curb_type":"Curb ramp","ext:curb_visible_issue":"No visible problem","ext:ramp_alignment_with_crossing":"Points into the crossing"},"photos":[],"user":"Participant 1","timestamp":"2026-10-09T00:40:42Z","versions":[{"action":"modify","user":"Participant 1","timestamp":"2026-10-09T00:40:42Z","changeset":26,"tags":{"barrier":"kerb","ext:curb_tactile_paving_presence":"yes","ext:curb_type":"curb_ramp","ext:curb_visible_issue":"none","ext:osm_version":"2","ext:ramp_alignment_with_crossing":"aligned","kerb":"lowered","tactile_paving":"yes"},"readable":{"ext:curb_type":{"old":null,"new":"Curb ramp"},"ext:ramp_alignment_with_crossing":{"old":null,"new":"Points into the crossing"},"ext:curb_visible_issue":{"old":null,"new":"No visible problem"},"ext:curb_tactile_paving_presence":{"old":null,"new":"Yes"}},"photos":[]}],"text":"","event_id":"2026-10-08-mr-downtown-redmond","event_name":"Move Redmond: Downtown Redmond Walk \u0026 Talk","activity_label":"Move Redmond: Downtown Redmond Walk \u0026 Talk"},{"id":63805,"type":"node","kind":"create","category":"","lat":47.6784654,"lon":-122.1254649,"geom":null,"tags":{"ext:notes":"Drivers may hit pedestrians when they are going left . It may be helpful to have some time before the light go green and pedestrians walking","footway":"crossing"},"readable":{},"photos":[],"user":"Participant 2","timestamp":"2026-10-09T01:14:32Z","versions":[{"action":"create","user":"Participant 2","timestamp":"2026-10-09T01:14:32Z","changeset":27,"tags":{"ext:notes":"Drivers may hit pedestrians when they are going left . It may be helpful to have some time before the light go green and pedestrians walking","footway":"crossing"},"readable":{},"photos":[]}],"text":"","event_id":"2026-10-08-mr-downtown-redmond","event_name":"Move Redmond: Downtown Redmond Walk \u0026 Talk","activity_label":"Move Redmond: Downtown Redmond Walk \u0026 Talk"},{"id":27,"type":"note","kind":"note","category":"","lat":47.6758957,"lon":-122.1255582,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-09T01:02:19Z","versions":[],"text":"Thoughts about a raised sidewalk - do NOT recommend due to proximity of both Transit , Fire, and Medic1 unit as such a walkway will slow EMS and create potential safety/discomfort complaints from Transit","event_id":"2026-10-08-mr-downtown-redmond","event_name":"Move Redmond: Downtown Redmond Walk \u0026 Talk","activity_label":"Move Redmond: Downtown Redmond Walk \u0026 Talk"},{"id":28,"type":"note","kind":"note","category":"","lat":47.6785929,"lon":-122.127544,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-09T01:16:28Z","versions":[],"text":"Make this a scramble crossing ","event_id":"2026-10-08-mr-downtown-redmond","event_name":"Move Redmond: Downtown Redmond Walk \u0026 Talk","activity_label":"Move Redmond: Downtown Redmond Walk \u0026 Talk"},{"id":29,"type":"note","kind":"note","category":"","lat":47.6785441,"lon":-122.1232632,"geom":null,"tags":{},"readable":{},"photos":[],"user":"","timestamp":"2026-10-09T01:27:39Z","versions":[],"text":"Speeding happens a lot ","event_id":"2026-10-08-mr-downtown-redmond","event_name":"Move Redmond: Downtown Redmond Walk \u0026 Talk","activity_label":"Move Redmond: Downtown Redmond Walk \u0026 Talk"}],"max_event_contribution_count":31,"anonymized":true};
+      const mapStyle = document.getElementById('map-style');
+      const mapFallback = document.getElementById('map-fallback');
+
+      const styles = {
+        positron: 'https://tiles.openfreemap.org/styles/positron',
+        bright: 'https://tiles.openfreemap.org/styles/bright',
+        liberty: 'https://tiles.openfreemap.org/styles/liberty',
+        dark: 'https://tiles.openfreemap.org/styles/dark',
+        fiord: 'https://tiles.openfreemap.org/styles/fiord'
+      };
+      const categoryColors = {
+        Sidewalks: '#0d6efd',
+        Crossings: '#fd7e14',
+        'Bus Stops': '#198754',
+        Curbs: '#dc3545',
+        Intersections: '#6f42c1',
+        'Street Lamps': '#ffc107'
+      };
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function markerColor(marker) {
+        if (marker.kind === 'note') return '#6c757d';
+        if (categoryColors[marker.category]) return categoryColors[marker.category];
+        let hash = 0;
+        const category = marker.category || '';
+        for (let index = 0; index < category.length; index += 1) {
+          hash = ((hash * 31) + category.charCodeAt(index)) | 0;
+        }
+        return category
+          ? 'hsl(' + (Math.abs(hash) % 360) + ',55%,42%)'
+          : '#5f22c9';
+      }
+
+      const markers = (STATS.markers || []).filter(function (marker) {
+        return Number.isFinite(marker.lat) && Number.isFinite(marker.lon);
+      });
+      const markerShapes = window.MappingMomentumReport.renderMapLegend(markers, function (category) {
+        return markerColor({ kind: 'quest', category: category });
+      });
+
+      if (typeof maplibregl === 'undefined') {
+        mapStyle.disabled = true;
+        mapFallback.hidden = false;
+        return;
+      }
+
+      const markerSourceId = 'mm-interactive-markers';
+      const circleMarkerLayerId = 'mm-interactive-circle-markers';
+      const questMarkerLayerId = 'mm-interactive-quest-markers';
+      const noteMarkerLayerId = 'mm-interactive-note-markers';
+      const markerHighlightLayerId = 'mm-interactive-marker-highlight';
+      const markerFeatures = {
+        type: 'FeatureCollection',
+        features: markers.map(function (marker, index) {
+          const category = typeof marker.category === 'string' && marker.category.trim()
+            ? marker.category
+            : '';
+          const kind = marker.kind === 'note' ? 'note' : 'quest';
+          const shape = kind === 'note' ? 'cross' : (markerShapes[category] || 'hexagon');
+          const color = markerColor(marker);
+          return {
+            type: 'Feature',
+            id: index,
+            geometry: {
+              type: 'Point',
+              coordinates: [marker.lon, marker.lat]
+            },
+            properties: {
+              markerIndex: index,
+              kind: kind,
+              color: color,
+              shape: shape,
+              iconImage: window.MappingMomentumReport.markerIconName(shape)
+            }
+          };
+        })
+      };
+      let activeMarkerPopup = null;
+      let hoveredMarkerFeatureId = null;
+      let focusedMarkerFeatureId = null;
+      let selectedContributorFeatureIds = [];
+      let markerControlsCreated = false;
+
+      function markerIsHighlighted() {
+        return [
+          'any',
+          ['boolean', ['feature-state', 'hover'], false],
+          ['boolean', ['feature-state', 'focused'], false],
+          ['boolean', ['feature-state', 'contributorSelected'], false]
+        ];
+      }
+
+      function addMarkerLayers() {
+        if (!map.getSource(markerSourceId)) {
+          map.addSource(markerSourceId, {
+            type: 'geojson',
+            data: markerFeatures
+          });
+        }
+        window.MappingMomentumReport.registerMarkerImages(map, markerFeatures);
+
+        const highlightColor = getComputedStyle(document.documentElement)
+          .getPropertyValue('--mm-accent').trim() || '#5f22c9';
+        const contributorHighlightColor = getComputedStyle(document.documentElement)
+          .getPropertyValue('--mm-contributor-highlight').trim() || '#007f73';
+
+        function markerHighlightColor() {
+          return [
+            'case',
+            ['boolean', ['feature-state', 'contributorSelected'], false],
+            contributorHighlightColor,
+            highlightColor
+          ];
+        }
+
+        if (!map.getLayer(markerHighlightLayerId)) {
+          map.addLayer({
+            id: markerHighlightLayerId,
+            type: 'circle',
+            source: markerSourceId,
+            paint: {
+              'circle-color': 'rgba(0,0,0,0)',
+              'circle-radius': ['case', markerIsHighlighted(), 9, 0],
+              'circle-stroke-color': markerHighlightColor(),
+              'circle-stroke-width': ['case', markerIsHighlighted(), 2.5, 0]
+            }
+          });
+        }
+
+        if (!map.getLayer(circleMarkerLayerId)) {
+          map.addLayer({
+            id: circleMarkerLayerId,
+            type: 'circle',
+            source: markerSourceId,
+            filter: ['all', ['!=', ['get', 'kind'], 'note'], ['==', ['get', 'shape'], 'circle']],
+            paint: {
+              'circle-color': ['get', 'color'],
+              'circle-radius': 6,
+              'circle-stroke-color': [
+                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+              ],
+              'circle-stroke-width': 2
+            }
+          });
+        }
+
+        if (!map.getLayer(questMarkerLayerId)) {
+          map.addLayer({
+            id: questMarkerLayerId,
+            type: 'symbol',
+            source: markerSourceId,
+            filter: ['all', ['!=', ['get', 'kind'], 'note'], ['!=', ['get', 'shape'], 'circle']],
+            layout: {
+              'icon-image': ['get', 'iconImage'],
+              'icon-size': 0.5,
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true
+            },
+            paint: {
+              'icon-color': ['get', 'color'],
+              'icon-halo-color': [
+                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+              ],
+              'icon-halo-width': 2
+            }
+          });
+        }
+
+        if (!map.getLayer(noteMarkerLayerId)) {
+          map.addLayer({
+            id: noteMarkerLayerId,
+            type: 'symbol',
+            source: markerSourceId,
+            filter: ['==', ['get', 'kind'], 'note'],
+            layout: {
+              'icon-image': ['get', 'iconImage'],
+              'icon-size': 0.5,
+              'icon-anchor': 'center',
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true
+            },
+            paint: {
+              'icon-color': ['get', 'color'],
+              'icon-halo-color': [
+                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+              ],
+              'icon-halo-width': 2
+            }
+          });
+        }
+
+        if (hoveredMarkerFeatureId !== null) {
+          map.setFeatureState(
+            { source: markerSourceId, id: hoveredMarkerFeatureId },
+            { hover: true }
+          );
+        }
+        if (focusedMarkerFeatureId !== null) {
+          map.setFeatureState(
+            { source: markerSourceId, id: focusedMarkerFeatureId },
+            { focused: true }
+          );
+        }
+        selectedContributorFeatureIds.forEach(function (featureId) {
+          map.setFeatureState(
+            { source: markerSourceId, id: featureId },
+            { contributorSelected: true }
+          );
+        });
+      }
+
+      function markerFeatureAt(point) {
+        const layers = [];
+        if (map.getLayer(circleMarkerLayerId)) layers.push(circleMarkerLayerId);
+        if (map.getLayer(questMarkerLayerId)) layers.push(questMarkerLayerId);
+        if (map.getLayer(noteMarkerLayerId)) layers.push(noteMarkerLayerId);
+        if (layers.length === 0) return null;
+        const features = map.queryRenderedFeatures(point, { layers: layers });
+        return features.length > 0 ? features[0] : null;
+      }
+
+      function setMarkerFeatureState(featureId, stateName, enabled) {
+        if (featureId === null || featureId === undefined || !map.getSource(markerSourceId)) return;
+        const state = {};
+        state[stateName] = enabled;
+        map.setFeatureState({ source: markerSourceId, id: featureId }, state);
+      }
+
+      function updateHoveredMarker(featureId) {
+        if (hoveredMarkerFeatureId === featureId) return;
+        setMarkerFeatureState(hoveredMarkerFeatureId, 'hover', false);
+        hoveredMarkerFeatureId = featureId;
+        setMarkerFeatureState(hoveredMarkerFeatureId, 'hover', true);
+      }
+
+      function updateFocusedMarker(featureId) {
+        if (focusedMarkerFeatureId === featureId) return;
+        setMarkerFeatureState(focusedMarkerFeatureId, 'focused', false);
+        focusedMarkerFeatureId = featureId;
+        setMarkerFeatureState(focusedMarkerFeatureId, 'focused', true);
+      }
+
+      function markerHasContributor(marker, user) {
+        return marker.user === user || (
+          Array.isArray(marker.versions) &&
+          marker.versions.some(function (version) {
+            return version && version.user === user;
+          })
+        );
+      }
+
+      function focusContributorOnMap(user) {
+        const matchingFeatureIds = [];
+        markers.forEach(function (marker, index) {
+          if (markerHasContributor(marker, user)) matchingFeatureIds.push(index);
+        });
+        if (matchingFeatureIds.length === 0) return;
+
+        selectedContributorFeatureIds.forEach(function (featureId) {
+          setMarkerFeatureState(featureId, 'contributorSelected', false);
+        });
+        selectedContributorFeatureIds = matchingFeatureIds;
+        selectedContributorFeatureIds.forEach(function (featureId) {
+          setMarkerFeatureState(featureId, 'contributorSelected', true);
+        });
+
+        const bounds = new maplibregl.LngLatBounds();
+        matchingFeatureIds.forEach(function (featureId) {
+          const marker = markers[featureId];
+          bounds.extend([marker.lon, marker.lat]);
+        });
+        if (matchingFeatureIds.length === 1) {
+          const marker = markers[matchingFeatureIds[0]];
+          map.easeTo({ center: [marker.lon, marker.lat], zoom: 14, duration: 350 });
+        } else {
+          map.fitBounds(bounds, { padding: 48, maxZoom: 14 });
+        }
+      }
+
+      function openPopup(marker) {
+        if (activeMarkerPopup) activeMarkerPopup.remove();
+
+        const popupText = '<strong>' +
+          escapeHtml(marker.event_name || 'Event') + '</strong><br>' +
+          escapeHtml(marker.activity_label || '') +
+          (marker.category ? '<br>' + escapeHtml(marker.category) : '');
+        const popup = new maplibregl.Popup({ closeButton: true, offset: 8 })
+          .setLngLat([marker.lon, marker.lat])
+          .setHTML(popupText);
+        activeMarkerPopup = popup;
+        popup.on('close', function () {
+          if (activeMarkerPopup === popup) activeMarkerPopup = null;
+        });
+        popup.addTo(map);
+      }
+
+      function createMarkerControls() {
+        if (markerControlsCreated) return;
+        const controls = document.getElementById('map-marker-controls');
+        if (!controls) return;
+        markerControlsCreated = true;
+
+        markers.forEach(function (marker, index) {
+          const control = document.createElement('button');
+          control.type = 'button';
+          control.setAttribute(
+            'aria-label',
+            (marker.event_name || 'Event') + ': ' +
+              (marker.category || marker.kind || 'contribution')
+          );
+          control.addEventListener('focus', function () {
+            updateFocusedMarker(index);
+            map.easeTo({ center: [marker.lon, marker.lat], duration: 250 });
+          });
+          control.addEventListener('blur', function () {
+            if (focusedMarkerFeatureId === index) updateFocusedMarker(null);
+          });
+          control.addEventListener('click', function () {
+            openPopup(marker);
+          });
+          controls.appendChild(control);
+        });
+      }
+
+      const map = new maplibregl.Map({
+        container: 'map',
+        style: styles[mapStyle.value],
+        center: [-98.35, 39.5],
+        zoom: 3,
+        attributionControl: false
+      });
+      map.addControl(new maplibregl.NavigationControl(), 'top-left');
+      mapStyle.addEventListener('change', function () {
+        const styleUrl = styles[mapStyle.value];
+        if (styleUrl) map.setStyle(styleUrl, { diff: false });
+      });
+      map.on('style.load', function () {
+        addMarkerLayers();
+        createMarkerControls();
+      });
+      map.on('mousemove', function (event) {
+        const feature = markerFeatureAt(event.point);
+        updateHoveredMarker(feature ? feature.id : null);
+        map.getCanvas().style.cursor = feature ? 'pointer' : '';
+      });
+      map.on('mouseleave', function () {
+        updateHoveredMarker(null);
+        map.getCanvas().style.cursor = '';
+      });
+      map.on('click', function (event) {
+        const feature = markerFeatureAt(event.point);
+        if (!feature) return;
+        const marker = markers[Number(feature.properties.markerIndex)];
+        if (marker) openPopup(marker);
+      });
+      const contributorTable = document.querySelector('[data-contributor-table]');
+      if (contributorTable) {
+        contributorTable.addEventListener('click', function (event) {
+          const row = event.target.closest('tr[data-contributor-user]');
+          if (row) focusContributorOnMap(row.getAttribute('data-contributor-user'));
+        });
+      }
+      map.on('load', function () {
+        const bounds = new maplibregl.LngLatBounds();
+        const initialMarkers = selectedContributorFeatureIds.length > 0
+          ? selectedContributorFeatureIds.map(function (featureId) {
+              return markers[featureId];
+            })
+          : markers;
+        initialMarkers.forEach(function (marker) {
+          bounds.extend([marker.lon, marker.lat]);
+        });
+        if (initialMarkers.length === 1) {
+          map.setCenter([initialMarkers[0].lon, initialMarkers[0].lat]);
+          map.setZoom(14);
+        } else if (initialMarkers.length > 1) {
+          map.fitBounds(bounds, { padding: 48, maxZoom: 14 });
+        }
+      });
+    }());
+  </script>
+</body>
+</html>
