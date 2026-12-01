@@ -20,11 +20,9 @@ Use this workflow to make and preview focused Mapping Momentum report changes wi
 - When updating `CHANGELOG.md`, keep entries concise and outcome-focused; omit extra implementation details.
 - Run terminal commands only after activating the project environment with `.\.venv\Scripts\Activate.ps1`.
 
-## Current SRTS Scope
+## SRTS Scope
 
-The current SRTS event configs are `2026-10-18-srts-john-stanford-intl`, `2026-11-01-srts-john-stanford-intl`, and `2026-11-15-srts-cleveland`; each currently has one `walkabout` activity, and all three belong to the `srts` aggregate series.
-
-Full source stats are expected at `local-output/v<project-version>/full/events/<event-id>/walkabout/stats.json`; anonymized event reports are written under `local-output/v<project-version>/anonymized/events/<event-id>/walkabout/`.
+Use `configs/aggregates/srts.json` as the source of truth for the SRTS aggregate's event/activity membership and title. Full source stats are expected at `local-output/v<project-version>/full/events/<event-id>/<activity-id>/stats.json`; anonymized event reports are written under `local-output/v<project-version>/anonymized/events/<event-id>/<activity-id>/`.
 
 ## Bootstrap Missing Stats Only
 
@@ -34,16 +32,13 @@ Check whether each selected event already has full `stats.json`. If one is missi
 .\.venv\Scripts\Activate.ps1
 $Version = python -c "import tomllib; from pathlib import Path; print(tomllib.loads(Path('pyproject.toml').read_text(encoding='utf-8'))['project']['version'])"
 $FullRoot = "local-output\v$Version\full"
-$SrtsEvents = @(
-    "2026-10-18-srts-john-stanford-intl",
-    "2026-11-01-srts-john-stanford-intl",
-    "2026-11-15-srts-cleveland"
-)
-foreach ($EventId in $SrtsEvents) {
-    $StatsPath = "$FullRoot\events\$EventId\walkabout\stats.json"
+$SrtsAggregate = Get-Content "configs\aggregates\srts.json" -Raw | ConvertFrom-Json
+foreach ($Report in $SrtsAggregate.reports) {
+    $StatsPath = Join-Path $FullRoot ("events\{0}\{1}\stats.json" -f $Report.event_id, $Report.activity_id)
     if (-not (Test-Path $StatsPath)) {
-        mapping-momentum event --config "configs\events\$EventId\event.json" --output-dir $FullRoot --quest-answer-log
-        if ($LASTEXITCODE -ne 0) { throw "Event generation failed for $EventId" }
+        $Config = "configs\events\$($Report.event_id)\event.json"
+        mapping-momentum event --config $Config --output-dir $FullRoot --quest-answer-log
+        if ($LASTEXITCODE -ne 0) { throw "Event generation failed for $($Report.event_id)" }
     }
 }
 ```
@@ -57,30 +52,28 @@ Run this block after each report-template edit; `--render-from-stats` avoids liv
 $Version = python -c "import tomllib; from pathlib import Path; print(tomllib.loads(Path('pyproject.toml').read_text(encoding='utf-8'))['project']['version'])"
 $FullRoot = "local-output\v$Version\full"
 $AnonymizedRoot = "local-output\v$Version\anonymized"
-$SrtsEvents = @(
-    "2026-10-18-srts-john-stanford-intl",
-    "2026-11-01-srts-john-stanford-intl",
-    "2026-11-15-srts-cleveland"
-)
-$StatsPaths = foreach ($EventId in $SrtsEvents) {
-    "$FullRoot\events\$EventId\walkabout\stats.json"
+$SrtsAggregate = Get-Content "configs\aggregates\srts.json" -Raw | ConvertFrom-Json
+$AggregateId = $SrtsAggregate.id
+$AggregateTitle = $SrtsAggregate.title
+$StatsPaths = foreach ($Report in $SrtsAggregate.reports) {
+    Join-Path $FullRoot ("events\{0}\{1}\stats.json" -f $Report.event_id, $Report.activity_id)
 }
-foreach ($EventId in $SrtsEvents) {
-    $Config = "configs\events\$EventId\event.json"
-    $StatsPath = "$FullRoot\events\$EventId\walkabout\stats.json"
+foreach ($Report in $SrtsAggregate.reports) {
+    $Config = "configs\events\$($Report.event_id)\event.json"
+    $StatsPath = Join-Path $FullRoot ("events\{0}\{1}\stats.json" -f $Report.event_id, $Report.activity_id)
     if (-not (Test-Path $StatsPath)) { throw "Missing full stats: $StatsPath" }
     mapping-momentum event --config $Config --render-from-stats $StatsPath --output-dir $FullRoot
-    if ($LASTEXITCODE -ne 0) { throw "Full report render failed for $EventId" }
+    if ($LASTEXITCODE -ne 0) { throw "Full report render failed for $($Report.event_id)" }
     mapping-momentum event --config $Config --render-from-stats $StatsPath --output-dir $AnonymizedRoot --anonymize
-    if ($LASTEXITCODE -ne 0) { throw "Anonymized report render failed for $EventId" }
+    if ($LASTEXITCODE -ne 0) { throw "Anonymized report render failed for $($Report.event_id)" }
 }
-mapping-momentum aggregate --reports $StatsPaths --report-id srts --title "SRTS Aggregate Contribution Report" --output-dir "$FullRoot\events"
+mapping-momentum aggregate --reports $StatsPaths --report-id $AggregateId --title $AggregateTitle --output-dir "$FullRoot\events"
 if ($LASTEXITCODE -ne 0) { throw "Full SRTS aggregate failed" }
-mapping-momentum aggregate --reports $StatsPaths --report-id srts --title "SRTS Aggregate Contribution Report" --output-dir "$AnonymizedRoot\events" --anonymize
+mapping-momentum aggregate --reports $StatsPaths --report-id $AggregateId --title $AggregateTitle --output-dir "$AnonymizedRoot\events" --anonymize
 if ($LASTEXITCODE -ne 0) { throw "Anonymized SRTS aggregate failed" }
 ```
 
-The resulting anonymized previews are `local-output/v<project-version>/anonymized/events/<event-id>/walkabout/index.html` and `local-output/v<project-version>/anonymized/events/aggregates/srts/index.html`.
+The resulting anonymized previews are `local-output/v<project-version>/anonymized/events/<event-id>/<activity-id>/index.html` and `local-output/v<project-version>/anonymized/events/aggregates/<aggregate-id>/index.html`.
 
 ## Inspect and Verify
 
@@ -88,5 +81,5 @@ The resulting anonymized previews are `local-output/v<project-version>/anonymize
 - If the user shares an active browser page, reuse and reload that tab after rendering; when matching control size, compare rendered bounds in the browser rather than relying on class names or CSS declarations alone.
 - Run the focused regression tests `python -m pytest tests/unit/test_outputs.py tests/unit/test_aggregate.py`; add or adjust focused assertions for any new behavior.
 - In the final summary, include **Updated test contracts:** followed by one bullet for every added or updated test, formatted as `- <test_function_name>: <plain-language contract describing the protected behavior and expected outcome>.`
-- For changes to metric or aggregation logic, regenerate only the affected source event stats with the normal `event` command, then rebuild the `srts` aggregate from all three full stats files.
+- For changes to metric or aggregation logic, regenerate only the affected source event stats with the normal `event` command, then rebuild the SRTS aggregate from every full stats file listed in `configs/aggregates/srts.json`.
 - Summarize which reports were rerendered, the exact output paths, and any tests or visual checks performed; leave publication checks for an explicitly requested release-candidate review.
