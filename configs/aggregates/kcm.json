@@ -1,0 +1,18 @@
+{
+  "id": "kcm",
+  "title": "KCM Aggregate Contribution Report",
+  "reports": [
+    {
+      "event_id": "2026-06-10-kcm-access-pathways",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-06-10-kcm-transit-route-facilities",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-06-10-kcm-walk-audit",
+      "activity_id": "aviv-scoutroute"
+    }
+  ]
+}

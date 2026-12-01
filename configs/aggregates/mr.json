@@ -1,0 +1,14 @@
+{
+  "id": "mr",
+  "title": "MR Aggregate Contribution Report",
+  "reports": [
+    {
+      "event_id": "2026-10-02-mr-marymoor-village",
+      "activity_id": "aviv-scoutroute"
+    },
+    {
+      "event_id": "2026-10-08-mr-downtown-redmond",
+      "activity_id": "aviv-scoutroute"
+    }
+  ]
+}
