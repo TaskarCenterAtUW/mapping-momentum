@@ -14,10 +14,10 @@ from pathlib import Path
 from typing import Any, TypeGuard, cast
 
 from mm.common.io import read_json, require_safe_path_component, write_json, write_text
+from mm.config.aggregates import AggregateConfig, load_aggregate_configs
 from mm.config.loader import ConfigError, load_event_config
 
 _FULL_SHA = re.compile(r"^[0-9A-Fa-f]{40,64}$")
-_EVENT_SERIES_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}-(?P<series>[a-z0-9]+)(?:-|$)")
 PRIVACY_AFFIRMATION = (
     "Yes, I checked these and confirmed there is nothing that needs "
     "redaction or anonymization."
@@ -47,10 +47,14 @@ def project_version(repo_root: Path) -> str:
     return version.strip()
 
 
+def versioned_output_root(repo_root: Path) -> Path:
+    """Return the local output root for the current project version."""
+    return repo_root / "local-output" / f"v{project_version(repo_root)}"
+
+
 def default_anonymized_root(repo_root: Path) -> Path:
     """Return the default local anonymized report root for this source version."""
-    version_root = repo_root / "local-output" / f"v{project_version(repo_root)}"
-    return version_root / "anonymized"
+    return versioned_output_root(repo_root) / "anonymized"
 
 
 def run_git(
@@ -91,16 +95,8 @@ def _is_json_object(value: object) -> TypeGuard[dict[str, Any]]:
     return all(isinstance(key, str) for key in object_items)
 
 
-def _event_series(event_id: str) -> str | None:
-    match = _EVENT_SERIES_PATTERN.match(event_id)
-    return match.group("series") if match else None
-
-
-def publication_allowlist(
-    repo_root: Path,
-    anonymized_root: Path,
-) -> tuple[list[tuple[Path, str]], list[str]]:
-    """Discover configured anonymized HTML inputs and expected snapshot paths."""
+def _published_event_configs(repo_root: Path) -> list[dict[str, Any]]:
+    """Load published event configs in deterministic path order."""
     config_root = repo_root / "configs" / "events"
     configs: list[dict[str, Any]] = []
     ids_to_paths: dict[str, Path] = {}
@@ -126,6 +122,39 @@ def publication_allowlist(
 
     if not configs:
         raise PublicationError(f"no event.json configs found under {config_root}")
+    return configs
+
+
+def _published_aggregate_configs(
+    repo_root: Path,
+    event_configs: list[dict[str, Any]],
+) -> list[AggregateConfig]:
+    """Load aggregate configs and wrap validation errors for publication."""
+    config_root = repo_root / "configs" / "aggregates"
+    try:
+        return load_aggregate_configs(
+            config_root,
+            event_configs,
+            required=False,
+        )
+    except (FileNotFoundError, OSError, ValueError, KeyError) as exc:
+        raise PublicationError(f"could not load aggregate configs: {exc}") from exc
+
+
+def _event_report_path(config: dict[str, Any], activity: dict[str, Any]) -> str:
+    event_id = require_safe_path_component(config["id"], "event id")
+    activity_id = require_safe_path_component(activity["id"], "activity id")
+    if len(config["activities"]) == 1:
+        return f"events/{event_id}/index.html"
+    return f"events/{event_id}/{activity_id}/index.html"
+
+
+def publication_allowlist(
+    repo_root: Path,
+    anonymized_root: Path,
+) -> tuple[list[tuple[Path, str]], list[str]]:
+    """Discover configured anonymized HTML inputs and expected snapshot paths."""
+    configs = _published_event_configs(repo_root)
 
     discovered: list[tuple[Path, str]] = []
     event_records: list[tuple[dict[str, Any], dict[str, Any]]] = []
@@ -133,26 +162,19 @@ def publication_allowlist(
         event_id = require_safe_path_component(config["id"], "event id")
         for activity in config["activities"]:
             activity_id = require_safe_path_component(activity["id"], "activity id")
-            relative = f"events/{event_id}/{activity_id}/index.html"
-            source = anonymized_root / relative
+            relative = _event_report_path(config, activity)
+            source = anonymized_root / "events" / event_id / activity_id / "index.html"
             discovered.append((source, relative))
             event_records.append((config, activity))
 
-    series_entries: dict[str, int] = {}
-    for config in configs:
-        series = _event_series(config["id"])
-        if series:
-            series_entries[series] = series_entries.get(series, 0) + 1
-
-    aggregate_records: list[tuple[str, str]] = []
-    for series, count in sorted(series_entries.items()):
-        if count < 2:
-            continue
-        series = require_safe_path_component(series, "aggregate series")
-        relative = f"events/aggregates/{series}/index.html"
-        source = anonymized_root / relative
+    aggregate_configs = _published_aggregate_configs(repo_root, configs)
+    for aggregate_config in aggregate_configs:
+        aggregate_id = require_safe_path_component(
+            aggregate_config["id"], "aggregate id"
+        )
+        relative = f"aggregates/{aggregate_id}/index.html"
+        source = anonymized_root / "events" / "aggregates" / aggregate_id / "index.html"
         discovered.append((source, relative))
-        aggregate_records.append((series, relative))
 
     expected_paths = [relative for _, relative in discovered]
     expected_paths.extend(["index.html", "golden-sample/index.html", ".nojekyll"])
@@ -163,41 +185,29 @@ def _publication_index(
     repo_root: Path,
 ) -> str:
     """Generate the public index from configured real report destinations."""
-    config_root = repo_root / "configs" / "events"
+    configs = _published_event_configs(repo_root)
     event_links: list[tuple[str, str, str]] = []
     aggregate_links: list[tuple[str, str]] = []
 
-    for config_path in sorted(config_root.rglob("event.json")):
-        relative_parts = config_path.relative_to(config_root).parts[:-1]
-        if any(part.casefold() == "template" for part in relative_parts):
-            continue
-        config = load_event_config(config_path)
-        if config.get("publish", True) is False:
-            continue
+    for config in configs:
         event_id = config["id"]
         event_name = str(config.get("name") or event_id)
         for activity in config["activities"]:
             activity_id = activity["id"]
             activity_name = str(activity.get("label") or activity_id)
-            relative = f"events/{event_id}/{activity_id}/index.html"
+            relative = _event_report_path(config, activity)
             event_links.append((relative, event_name, activity_name))
 
-    series_entries: dict[str, int] = {}
-    for config_path in sorted(config_root.rglob("event.json")):
-        relative_parts = config_path.relative_to(config_root).parts[:-1]
-        if any(part.casefold() == "template" for part in relative_parts):
-            continue
-        config = load_event_config(config_path)
-        if config.get("publish", True) is False:
-            continue
-        series = _event_series(config["id"])
-        if series:
-            series_entries[series] = series_entries.get(series, 0) + 1
-    for series, count in sorted(series_entries.items()):
-        if count >= 2:
-            aggregate_links.append(
-                (f"events/aggregates/{series}/index.html", series.upper())
+    for aggregate_config in _published_aggregate_configs(repo_root, configs):
+        aggregate_id = require_safe_path_component(
+            aggregate_config["id"], "aggregate id"
+        )
+        aggregate_links.append(
+            (
+                f"aggregates/{aggregate_id}/index.html",
+                aggregate_config["title"],
             )
+        )
 
     event_items = "\n".join(
         "        "
@@ -210,7 +220,7 @@ def _publication_index(
     aggregate_items = "\n".join(
         "        "
         f'<li><a href="{html.escape(relative, quote=True)}">'
-        f"{html.escape(title)} aggregate"
+        f"{html.escape(title)}"
         "</a></li>"
         for relative, title in aggregate_links
     )
@@ -378,13 +388,13 @@ def prepare_publication(
         anonymized_root,
     )
 
-    local_storage = repo_root / "local-storage"
-    local_storage.mkdir(parents=True, exist_ok=True)
+    output_root = versioned_output_root(repo_root)
+    output_root.mkdir(parents=True, exist_ok=True)
     candidate_directory: Path | None = None
 
     with tempfile.TemporaryDirectory(
         prefix="mapping-momentum-publish-",
-        dir=local_storage,
+        dir=output_root,
     ) as temp_name:
         temp_root = Path(temp_name)
         staging_dir = temp_root / "staging"
@@ -479,7 +489,7 @@ def prepare_publication(
                 ["update-ref", "refs/heads/beta-candidate", sha],
             )
 
-            candidate_directory = local_storage / "publication-candidates" / sha
+            candidate_directory = output_root / "publication-candidates" / sha
             candidate_directory.mkdir(parents=True, exist_ok=True)
             write_json(
                 candidate_directory / "candidate.json",
@@ -509,7 +519,7 @@ def prepare_publication(
 def candidate_check_path(repo_root: Path, sha: str) -> Path:
     """Return the local report-check result path for an exact SHA."""
     sha = full_sha(sha)
-    return repo_root / "local-storage" / "report-checks" / sha / "result.json"
+    return versioned_output_root(repo_root) / "report-checks" / sha / "result.json"
 
 
 def read_successful_check(repo_root: Path, sha: str) -> dict[str, Any]:
@@ -577,7 +587,10 @@ def approve_and_push_publication(
         )
 
     candidate_path = (
-        repo_root / "local-storage" / "publication-candidates" / sha / "candidate.json"
+        versioned_output_root(repo_root)
+        / "publication-candidates"
+        / sha
+        / "candidate.json"
     )
     try:
         candidate_value: object = read_json(candidate_path)
@@ -638,7 +651,7 @@ def approve_and_push_publication(
             f"the reviewed SHA {sha}"
         )
 
-    record_directory = repo_root / "local-storage" / "published"
+    record_directory = versioned_output_root(repo_root) / "published"
     record_directory.mkdir(parents=True, exist_ok=True)
     record_path = record_directory / f"{sha}.json"
     write_json(

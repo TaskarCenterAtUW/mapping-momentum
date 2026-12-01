@@ -428,7 +428,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:
         print(f"Report checks passed for {result['sha']}.")
         print(
             "Inspect the screenshots and HTML in "
-            f"{repo_root / 'local-storage' / 'report-checks' / result['sha']}."
+            f"{candidate_check_path(repo_root, result['sha']).parent}."
         )
         print(
             "Before approving, inspect visible content and embedded HTML data "
@@ -643,9 +643,9 @@ def _cmd_capture_quests(args: argparse.Namespace) -> int:
 
     For each workspace activity in the event config that has a
     ``quest_definition_url``, fetches the upstream quest definition and
-    writes it to ``<event-dir>/quest-definitions/<activity-id>.json``. Stamps the
-    retrieval timestamp into ``event.json`` so cache freshness is
-    recorded without a network round-trip.
+    writes it to ``<event-dir>/quest-definition.json``. Stamps the retrieval
+    timestamp into ``event.json`` so cache freshness is recorded without a
+    network round-trip.
     """
     from mm.config.loader import ConfigError, load_event_config
     from mm.quests.capture import capture_quest_definition, stamp_retrieval_date
@@ -663,34 +663,39 @@ def _cmd_capture_quests(args: argparse.Namespace) -> int:
 
     event_dir: Path = config["_event_dir"]
     event_json_path = event_dir / "event.json"
-    fetched = 0
-
-    for activity in config.get("activities", []):
-        if activity.get("type") != "workspace":
-            continue
-        url: str = activity.get("quest_definition_url", "")
-        if not url:
-            continue
-        act_id: str = activity["id"]
-        dest = event_dir / "quest-definitions" / f"{act_id}.json"
-
-        print(f"[{act_id}] fetching {url}")
-        try:
-            retrieval_date = capture_quest_definition(url, dest)
-        except Exception as exc:
-            print(
-                f"error: failed to fetch quest definition for {act_id!r}: {exc}",
-                file=sys.stderr,
-            )
-            return 1
-
-        stamp_retrieval_date(event_json_path, act_id, retrieval_date)
-        print(f"[{act_id}] written to {dest} (retrieved {retrieval_date})")
-        fetched += 1
-
-    if fetched == 0:
+    activities = [
+        activity
+        for activity in config.get("activities", [])
+        if activity.get("type") == "workspace" and activity.get("quest_definition_url")
+    ]
+    if not activities:
         print(
             "warning: no workspace activities with quest_definition_url found",
             file=sys.stderr,
         )
+        return 0
+
+    urls = {activity["quest_definition_url"] for activity in activities}
+    if len(urls) > 1:
+        print(
+            "error: one event-level quest-definition.json can cache only one "
+            "unique quest definition; split activities with different "
+            "quest_definition_url values into separate event configs",
+            file=sys.stderr,
+        )
+        return 1
+
+    url = next(iter(urls))
+    dest = event_dir / "quest-definition.json"
+    print(f"fetching quest definition {url}")
+    try:
+        retrieval_date = capture_quest_definition(url, dest)
+    except Exception as exc:
+        print(f"error: failed to fetch quest definition: {exc}", file=sys.stderr)
+        return 1
+
+    for activity in activities:
+        act_id: str = activity["id"]
+        stamp_retrieval_date(event_json_path, act_id, retrieval_date)
+        print(f"[{act_id}] using {dest} (retrieved {retrieval_date})")
     return 0

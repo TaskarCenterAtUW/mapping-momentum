@@ -18,6 +18,7 @@ from mm.publication import (
     full_sha,
     publication_allowlist,
     run_git,
+    versioned_output_root,
 )
 
 
@@ -388,13 +389,13 @@ def check_committed_snapshot(
         shutil.rmtree(screenshot_root)
     screenshot_root.mkdir(parents=True, exist_ok=True)
 
-    local_storage = repo_root / "local-storage"
-    local_storage.mkdir(parents=True, exist_ok=True)
+    versioned_root = versioned_output_root(repo_root)
+    versioned_root.mkdir(parents=True, exist_ok=True)
     report_version = _report_version(repo_root)
 
     with tempfile.TemporaryDirectory(
         prefix="mapping-momentum-check-",
-        dir=local_storage,
+        dir=versioned_root,
     ) as temp_name:
         snapshot_root = Path(temp_name) / "snapshot"
         snapshot_root.mkdir()
@@ -429,6 +430,8 @@ def check_committed_snapshot(
 
             report_results: list[dict[str, Any]] = []
             screenshot_entries: list[tuple[str, Path]] = []
+            export_root = Path(temp_name) / "exports"
+            export_root.mkdir()
 
             with sync_playwright() as playwright:
                 try:
@@ -648,15 +651,7 @@ def check_committed_snapshot(
                                 )
 
                         export_button = page.query_selector("[data-export-report]")
-                        exported_path = (
-                            Path(
-                                tempfile.mkdtemp(
-                                    prefix="mapping-momentum-export-",
-                                    dir=local_storage,
-                                )
-                            )
-                            / contract["exportFilename"]
-                        )
+                        exported_path = export_root / contract["exportFilename"]
                         if export_button:
                             with page.expect_download(timeout=30000) as download_info:
                                 export_button.press("Enter")

@@ -10,10 +10,8 @@ from __future__ import annotations
 
 import argparse
 import csv
-import re
 import sys
 import tomllib
-from collections import defaultdict
 from pathlib import Path
 from typing import Any, TypeGuard, cast
 
@@ -23,6 +21,7 @@ if str(ROOT) not in sys.path:
 
 from mm.cli import run_cli  # noqa: E402
 from mm.common.io import read_json  # noqa: E402
+from mm.config.aggregates import AggregateConfig, load_aggregate_configs  # noqa: E402
 from mm.config.loader import load_event_config  # noqa: E402
 from mm.outputs.aggregate import aggregate_reports, write_aggregate_report  # noqa: E402
 from mm.outputs.anonymize import anonymize_stats  # noqa: E402
@@ -39,7 +38,6 @@ from mm.outputs.quest_answer_log import (  # noqa: E402
 )
 
 EventConfig = tuple[Path, dict[str, Any]]
-_EVENT_SERIES_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}-(?P<series>[a-z0-9]+)(?:-|$)")
 
 
 def _is_json_object(value: Any) -> TypeGuard[dict[str, Any]]:
@@ -83,22 +81,15 @@ def _discover_event_configs(config_root: Path) -> list[EventConfig]:
     return configs
 
 
-def _event_series(event_id: str) -> str | None:
-    """Infer a series slug from IDs shaped like YYYY-MM-DD-series-event."""
-    match = _EVENT_SERIES_PATTERN.match(event_id)
-    return match.group("series") if match else None
-
-
-def _group_event_series(
-    configs: list[EventConfig],
-) -> dict[str, list[EventConfig]]:
-    """Group configs by their date-prefixed event ID series slug."""
-    groups: dict[str, list[EventConfig]] = defaultdict(list)
-    for entry in configs:
-        series = _event_series(entry[1]["id"])
-        if series:
-            groups[series].append(entry)
-    return dict(sorted(groups.items()))
+def _discover_aggregate_configs(
+    config_root: Path,
+    event_configs: list[EventConfig],
+) -> list[AggregateConfig]:
+    """Load aggregate definitions and resolve their published report paths."""
+    return load_aggregate_configs(
+        config_root,
+        [config for _, config in event_configs],
+    )
 
 
 def _activity_stats_path(
@@ -181,69 +172,52 @@ def _render_anonymized_event(
         )
 
 
-def _series_stats_paths(entries: list[EventConfig], output_root: Path) -> list[Path]:
+def _aggregate_stats_paths(
+    config: AggregateConfig,
+    full_output_root: Path,
+) -> list[Path]:
+    """Resolve configured source reports, failing if any stats file is missing."""
     paths = [
-        _activity_stats_path(output_root, config, activity)
-        for _, config in entries
-        for activity in config["activities"]
+        full_output_root
+        / "events"
+        / report["event_id"]
+        / report["activity_id"]
+        / "stats.json"
+        for report in config["reports"]
     ]
     missing = [path for path in paths if not path.is_file()]
     if missing:
         raise FileNotFoundError(
-            "cannot aggregate before all source reports exist: "
+            f"aggregate {config['id']!r} is missing configured source reports: "
             + ", ".join(str(path) for path in missing)
         )
     return paths
 
 
 def _generate_non_anonymized_aggregates(
-    series_groups: dict[str, list[EventConfig]],
+    aggregate_configs: list[AggregateConfig],
     full_output_root: Path,
-    configs: list[EventConfig],
 ) -> list[str]:
-    """Generate non-anonymized series aggregates and one all-events aggregate."""
-    aggregate_ids: list[str] = []
-    for series, entries in series_groups.items():
-        if len(entries) < 2:
-            continue
-
-        title = f"{series.upper()} Aggregate Contribution Report"
-        _write_non_anonymized_aggregate(
-            entries,
-            full_output_root,
-            report_id=series,
-            title=title,
-        )
-        aggregate_ids.append(series)
-        print(f"Non-anonymized {series.upper()} aggregate written.")
-
-    if configs:
-        _write_non_anonymized_aggregate(
-            configs,
-            full_output_root,
-            report_id="all",
-            title="All Events Aggregate Contribution Report",
-        )
-        aggregate_ids.append("all")
-        print("Non-anonymized all-events aggregate written.")
-    return aggregate_ids
+    """Generate every explicitly configured full aggregate in config order."""
+    for config in aggregate_configs:
+        _write_non_anonymized_aggregate(config, full_output_root)
+        print(f"Non-anonymized {config['id'].upper()} aggregate written.")
+    return [config["id"] for config in aggregate_configs]
 
 
 def _write_non_anonymized_aggregate(
-    entries: list[EventConfig],
+    aggregate_config: AggregateConfig,
     full_output_root: Path,
-    *,
-    report_id: str,
-    title: str,
 ) -> None:
-    """Aggregate full source stats and write one report."""
+    """Aggregate configured full source stats and write one report."""
     stats = aggregate_reports(
-        _series_stats_paths(entries, full_output_root),
-        title=title,
+        _aggregate_stats_paths(aggregate_config, full_output_root),
+        title=aggregate_config["title"],
     )
     redact_by_event = {
-        config["id"]: config.get("redact_note_content", False) is True
-        for _, config in entries
+        report["event_id"]: report["event_config"].get("redact_note_content", False)
+        is True
+        for report in aggregate_config["reports"]
     }
     for event in stats.get("events", []):
         if not _is_json_object(event):
@@ -260,7 +234,7 @@ def _write_non_anonymized_aggregate(
         stats,
         html,
         full_output_root / "events",
-        report_id,
+        aggregate_config["id"],
     )
 
 
@@ -292,9 +266,8 @@ def main(argv: list[str] | None = None) -> int:
     """Generate all configured event reports and matching aggregates."""
     parser = argparse.ArgumentParser(
         description=(
-            "Generate full and anonymized reports for every configured event, "
-            "including quest-answer logs, series aggregates, and an all-events "
-            "aggregate."
+            "Generate full and anonymized reports for every configured event "
+            "and explicitly configured aggregate."
         )
     )
     parser.add_argument(
@@ -305,6 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     config_root = ROOT / "configs" / "events"
+    aggregate_config_root = ROOT / "configs" / "aggregates"
     version_root = ROOT / "local-output" / f"v{_project_version()}"
     full_output_root = version_root / "full"
     anonymized_output_root = version_root / "anonymized"
@@ -312,6 +286,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         configs = _discover_event_configs(config_root)
         print(f"Discovered {len(configs)} event configs under {config_root}.")
+        aggregate_configs = _discover_aggregate_configs(
+            aggregate_config_root,
+            configs,
+        )
+        print(
+            f"Discovered {len(aggregate_configs)} aggregate configs under "
+            f"{aggregate_config_root}."
+        )
 
         for config_path, config in configs:
             if args.resume and _event_outputs_complete(config, full_output_root):
@@ -331,11 +313,9 @@ def main(argv: list[str] | None = None) -> int:
             if status != 0:
                 return status
 
-        series_groups = _group_event_series(configs)
         aggregate_ids = _generate_non_anonymized_aggregates(
-            series_groups,
+            aggregate_configs,
             full_output_root,
-            configs,
         )
 
         for _, config in configs:

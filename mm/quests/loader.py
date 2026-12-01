@@ -63,7 +63,7 @@ class QuestDefinition:
     """Decoded lookup tables built from a committed quest-definition.json file.
 
     All three tables are keyed by the ``ext:*`` OSM tag written to elements by
-    the Walkabout / asr-quests app.
+    the AVIV ScoutRoute app.
 
     Invariants
     ----------

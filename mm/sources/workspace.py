@@ -501,7 +501,7 @@ UTC = timezone.utc
 # Photo tag key (KartaView / picture quests)
 # ---------------------------------------------------------------------------
 
-# OSM tag written by the Walkabout app to store a KartaView field-photo URL.
+# OSM tag used by AVIV ScoutRoute to store a KartaView field-photo URL.
 # Confirmed from live data: ext:kartaview_url=https://cdn.kartaview.org/…
 PHOTO_TAG_KEY: str = "ext:kartaview_url"
 
@@ -1230,7 +1230,7 @@ def extract_photos(
     tags:
         OSM tag dict from an element or a version snapshot.
     photo_tag_key:
-        The tag key used by the Walkabout app to store photo URLs.
+        The tag key used by AVIV ScoutRoute to store photo URLs.
         Defaults to :data:`PHOTO_TAG_KEY`.  Override to test with
         alternative keys.
 
