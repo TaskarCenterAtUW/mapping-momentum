@@ -5,12 +5,13 @@
   "id": "2026-10-02-mr-marymoor-village",
   "name": "Move Redmond: Marymoor Village Walk & Talk",
   "date": "2026-10-02",
+  "publish": true,
   "report": {
     "title": "Move Redmond: Marymoor Village Walk & Talk — Contribution Report"
   },
   "activities": [
     {
-      "id": "walkabout",
+      "id": "aviv-scoutroute",
       "type": "workspace",
       "label": "Move Redmond: Marymoor Village Walk & Talk",
       "project_group_id": "fb667b77-9aca-4b92-ac46-1a110fbecf4e",

@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.2",
+  "type": "event",
+  "redact_note_content": false,
+  "id": "2026-01-29-nda-pierce-county",
+  "name": "NDA Pierce County Walk/Roll",
+  "date": "2026-01-29",
+  "publish": true,
+  "report": {
+    "title": "NDA Pierce County Walk/Roll — Contribution Report"
+  },
+  "activities": [
+    {
+      "id": "aviv-scoutroute",
+      "type": "workspace",
+      "label": "NDA Pierce County Walk/Roll",
+      "project_group_id": "3b92adbd-beac-4b11-bf1d-123810e29453",
+      "workspace_id": 1064,
+      "environment": "prod",
+      "quest_definition_url": "https://raw.githubusercontent.com/TaskarCenterAtUW/asr-quests/refs/heads/main/quests/prod/SCLIO%20Vancouver/NDA%20Vancouver%20Walk%20Roll.json",
+      "time_window": {
+        "start": "2026-01-29T17:10:00Z",
+        "end": "2026-01-29T20:00:00Z"
+      },
+      "quest_definition_retrieval_date": "2026-12-01T01:29:20Z"
+    }
+  ]
+}

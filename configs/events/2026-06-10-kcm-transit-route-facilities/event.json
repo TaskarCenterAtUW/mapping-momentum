@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.2",
+  "type": "event",
+  "redact_note_content": false,
+  "id": "2026-06-10-kcm-transit-route-facilities",
+  "name": "KCM Transit Route Facilities",
+  "date": "2026-06-10",
+  "publish": true,
+  "report": {
+    "title": "KCM Transit Route Facilities — Contribution Report"
+  },
+  "activities": [
+    {
+      "id": "aviv-scoutroute",
+      "type": "workspace",
+      "label": "KCM Transit Route Facilities",
+      "project_group_id": "75aefad2-b693-4d4a-8f61-80ec290fc12e",
+      "workspace_id": 1978,
+      "environment": "prod",
+      "quest_definition_url": "https://raw.githubusercontent.com/TaskarCenterAtUW/asr-quests/refs/heads/main/quests/prod/King%20County%20Metro%20Walk%20Audit%20Demo/KCM%20Transit%20Route%20Facilities.json",
+      "time_window": {
+        "start": "2026-06-10T20:00:00Z",
+        "end": "2026-06-10T22:00:00Z"
+      },
+      "quest_definition_retrieval_date": "2026-12-01T01:29:41Z"
+    }
+  ]
+}

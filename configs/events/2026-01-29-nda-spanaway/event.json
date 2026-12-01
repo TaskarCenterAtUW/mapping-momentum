@@ -1,15 +1,17 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "type": "event",
+  "redact_note_content": false,
   "id": "2026-01-29-nda-spanaway",
   "name": "NDA Spanaway Walk/Roll",
   "date": "2026-01-29",
+  "publish": true,
   "report": {
     "title": "NDA Spanaway Walk/Roll — Contribution Report"
   },
   "activities": [
     {
-      "id": "walkabout",
+      "id": "aviv-scoutroute",
       "type": "workspace",
       "label": "NDA Spanaway Walk/Roll",
       "project_group_id": "3b92adbd-beac-4b11-bf1d-123810e29453",

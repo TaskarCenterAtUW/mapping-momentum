@@ -1,15 +1,17 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "type": "event",
+  "redact_note_content": false,
   "id": "2026-05-19-ctanw-leavenworth",
   "name": "CTANW Leavenworth Walk/Roll",
   "date": "2026-05-19",
+  "publish": true,
   "report": {
     "title": "CTANW Leavenworth Walk/Roll — Contribution Report"
   },
   "activities": [
     {
-      "id": "walkabout",
+      "id": "aviv-scoutroute",
       "type": "workspace",
       "label": "CTANW Leavenworth Walk/Roll",
       "project_group_id": "d02ef5fd-3791-4924-af1a-f23d11d9544e",

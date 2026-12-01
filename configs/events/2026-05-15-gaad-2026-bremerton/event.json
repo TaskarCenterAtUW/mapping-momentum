@@ -1,15 +1,17 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "type": "event",
+  "redact_note_content": false,
   "id": "2026-05-15-gaad-2026-bremerton",
   "name": "GAAD 2026 Bremerton",
   "date": "2026-05-15",
+  "publish": true,
   "report": {
     "title": "GAAD 2026 Bremerton — Contribution Report"
   },
   "activities": [
     {
-      "id": "walkabout",
+      "id": "aviv-scoutroute",
       "type": "workspace",
       "label": "GAAD 2026 Bremerton",
       "project_group_id": "f413e938-cdcb-4f84-b6ad-b827c1dc548e",

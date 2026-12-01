@@ -1,15 +1,17 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "type": "event",
+  "redact_note_content": false,
   "id": "2026-11-01-srts-john-stanford-intl",
   "name": "SRTS: John Stanford Int'l (2)",
   "date": "2026-11-01",
+  "publish": true,
   "report": {
     "title": "SRTS: John Stanford Int'l (2) — Contribution Report"
   },
   "activities": [
     {
-      "id": "walkabout",
+      "id": "aviv-scoutroute",
       "type": "workspace",
       "label": "SRTS: John Stanford Int'l (2)",
       "project_group_id": "fb667b77-9aca-4b92-ac46-1a110fbecf4e",
