@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [v1.13.0] - 2026-12-02
 
+### Added
+
+- Added a main landing page with a map and links to reports
+
 ### Changed
 
 - Updated agent skills to specify default page size targets

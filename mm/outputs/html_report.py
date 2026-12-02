@@ -114,7 +114,7 @@ def _aggregate_series_name(stats: dict[str, Any], title: str) -> str:
 
 
 def _template_environment(template_dir: Path | None) -> Environment:
-    """Create the shared Jinja environment for report templates."""
+    """Create the shared Jinja environment for project HTML templates."""
     if template_dir is None:
         template_dir = _DEFAULT_TEMPLATE_DIR
     return Environment(
