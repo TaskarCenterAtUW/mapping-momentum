@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [v1.13.0] - 2026-12-02
+
+### Changed
+
+- Updated agent skills to specify default page size targets
+
 ## [v1.12.0] - 2026-11-30
 
 ### Changed
