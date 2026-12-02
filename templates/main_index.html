@@ -8,9 +8,9 @@
   {% if event_map_data.features %}
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" crossorigin="anonymous">
   {% endif %}
-  <script>/* MM_JINJA_INCLUDE_BEGIN {% include "report_theme_bootstrap.js" %} MM_JINJA_INCLUDE_END */</script>
+  <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_bootstrap.js" %} MM_JINJA_EMBED_END */</script>
   <style>
-    /* MM_JINJA_INCLUDE_BEGIN {% include "report_theme.css" %} MM_JINJA_INCLUDE_END */
+    /* MM_JINJA_EMBED_BEGIN {% include "report_theme.css" %} MM_JINJA_EMBED_END */
 
     *,
     *::before,
@@ -849,6 +849,6 @@
     })();
   </script>
   {% endif %}
-  <script>/* MM_JINJA_INCLUDE_BEGIN {% include "report_theme_controls.js" %} MM_JINJA_INCLUDE_END */</script>
+  <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_controls.js" %} MM_JINJA_EMBED_END */</script>
 </body>
 </html>

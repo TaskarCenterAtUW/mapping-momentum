@@ -24,11 +24,6 @@ PRIVACY_AFFIRMATION = (
     "Yes, I checked these and confirmed there is nothing that needs "
     "redaction or anonymization."
 )
-_TEMPLATE_INCLUDE_PREFIX = "/* MM_JINJA_INCLUDE_BEGIN "
-_TEMPLATE_INCLUDE_SUFFIX = " MM_JINJA_INCLUDE_END */"
-_TEMPLATE_INCLUDE_COUNT = 3
-
-
 class PublicationError(RuntimeError):
     """A publication operation could not be completed safely."""
 
@@ -333,10 +328,9 @@ def _publication_index(
         )
     aggregate_links.sort(key=lambda report: report["date_iso"], reverse=True)
 
-    template = getattr(html_report, "_template_environment")(None).get_template(
-        "main_index.html"
-    )
-    rendered_index = template.render(
+    return html_report._render_template(
+        "main_index.html",
+        template_dir=None,
         page_title="Mapping Momentum | Public report library",
         app_version=project_version(repo_root),
         event_links=event_links,
@@ -345,15 +339,6 @@ def _publication_index(
             "type": "FeatureCollection",
             "features": map_features,
         },
-    )
-    if (
-        rendered_index.count(_TEMPLATE_INCLUDE_PREFIX) != _TEMPLATE_INCLUDE_COUNT
-        or rendered_index.count(_TEMPLATE_INCLUDE_SUFFIX) != _TEMPLATE_INCLUDE_COUNT
-    ):
-        raise PublicationError("landing page template asset markers are incomplete")
-    return rendered_index.replace(_TEMPLATE_INCLUDE_PREFIX, "").replace(
-        _TEMPLATE_INCLUDE_SUFFIX,
-        "",
     )
 
 

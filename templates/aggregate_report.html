@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ page_title }}</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" crossorigin="anonymous">
-  <script>{% include "report_theme_bootstrap.js" %}</script>
+  <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_bootstrap.js" %} MM_JINJA_EMBED_END */</script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -180,10 +180,13 @@
       background: var(--mm-surface-muted);
     }
     .bar-fill {
+      display: block;
+      width: 100%;
       height: 100%;
       min-width: 2px;
-      border-radius: inherit;
-      background: var(--mm-accent);
+    }
+    .bar-fill rect {
+      fill: var(--mm-accent);
     }
     .event-breakdown {
       margin-top: 0.25rem;
@@ -269,7 +272,7 @@
       .content-grid { grid-template-columns: 1fr; }
       .contributor-table { min-width: 480px; }
     }
-    {% include "report_theme.css" %}
+    /* MM_JINJA_EMBED_BEGIN {% include "report_theme.css" %} MM_JINJA_EMBED_END */
   </style>
 </head>
 <body>
@@ -393,7 +396,7 @@
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:{{ (event.contribution_count / stats.max_event_contribution_count * 100) if stats.max_event_contribution_count else 0 }}%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (event.contribution_count / stats.max_event_contribution_count * 100) if stats.max_event_contribution_count else 0 }}" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               {{ event.quest_answer_count }} quest answers
@@ -425,7 +428,7 @@
             <span class="mix-label">{{ category.category }}</span>
             <span class="mix-count">{{ category.count }}</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:{{ (category.count / max_category_count * 100) if max_category_count else 0 }}%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (category.count / max_category_count * 100) if max_category_count else 0 }}" height="12"></rect></svg>
             </div>
           </li>
           {% endfor %}
@@ -535,12 +538,12 @@
     <span>Mapping Momentum v{{ app_version }}</span>
   </footer>
 
-  <script>{% include "report_theme_controls.js" %}</script>
+  <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_controls.js" %} MM_JINJA_EMBED_END */</script>
   <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js" crossorigin="anonymous"></script>
   <script>
     (function () {
       'use strict';
-      const STATS = {{ stats_json | safe }};
+      /* MM_JINJA_EMBED_BEGIN const STATS = {{ stats_json | safe }}; MM_JINJA_EMBED_END */
       const mapStyle = document.getElementById('map-style');
       const mapFallback = document.getElementById('map-fallback');
 

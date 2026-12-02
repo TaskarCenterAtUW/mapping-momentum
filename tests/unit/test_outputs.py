@@ -680,6 +680,7 @@ def test_render_report_stats_json_inlined() -> None:
     assert "&" not in serialized_stats
     assert r"\u003cscript\u003e" in serialized_stats
     assert r"\u0026" in serialized_stats
+    assert "MM_JINJA_EMBED_" not in html
 
 
 def test_render_report_quest_types_card_present() -> None:
@@ -745,6 +746,8 @@ def test_render_report_breakdowns_use_reference_tables() -> None:
     assert 'class="breakdown-table"' in html
     assert 'class="question-table"' in html
     assert "Times answered" in html
+    assert 'class="bar-track bar-track--contributors"' in html
+    assert re.search(r'<rect width="100(?:\.0+)?" height="14"', html)
 
 
 def test_render_report_showcase_section_absent_when_no_photos() -> None:

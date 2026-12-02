@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ page_title }}</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" crossorigin="anonymous">
-  <script>{% include "report_theme_bootstrap.js" %}</script>
+  <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_bootstrap.js" %} MM_JINJA_EMBED_END */</script>
   <style>
     /* --- Base --- */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -257,7 +257,13 @@
     .breakdown-table td { padding: 0.35rem 0; vertical-align: middle; }
     .breakdown-table td:first-child { width: 38%; padding-right: 0.5rem; overflow-wrap: anywhere; }
     .bar-cell { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
-    .bar-track { height: 0.875rem; min-width: 2px; border-radius: 3px; }
+    .bar-track { display: block; width: 100%; height: 0.875rem; min-width: 2px; overflow: visible; }
+    .bar-track rect { fill: currentColor; }
+    .bar-track--contributors { color: #dc3545; }
+    .bar-track--quests { color: var(--mm-accent); }
+    .bar-track--features { color: #0d6efd; }
+    .bar-track--questions { color: #6f42c1; }
+    .bar-track--choices { color: #9d6fe8; }
     .bar-value { min-width: 2rem; text-align: right; font-variant-numeric: tabular-nums; }
     .photo-cell { width: 3.5rem; text-align: right; white-space: nowrap; }
     .no-data { color: var(--mm-muted); font-size: 0.875rem; padding: 0.5rem 0; font-style: italic; }
@@ -376,7 +382,7 @@
       .question-table td:first-child { width: 72%; }
       .page-header { padding: 1rem; }
     }
-    {% include "report_theme.css" %}
+    /* MM_JINJA_EMBED_BEGIN {% include "report_theme.css" %} MM_JINJA_EMBED_END */
   </style>
 </head>
 <body>
@@ -621,7 +627,7 @@
             <tbody>
             {% set contributor_max = stats.contributors_breakdown | map(attribute='count') | max %}
             {% for e in stats.contributors_breakdown %}
-            <tr data-contributor-user="{{ e.user or '' }}"><td><button class="contributor-map-button" type="button" aria-label="Show map contributions by {{ e.user or 'unknown contributor' }}">{{ e.user or '(unknown)' }}</button></td><td><div class="bar-cell"><span class="bar-track" style="background:#dc3545;width:{{ (e.count / contributor_max * 100) if contributor_max else 0 }}%"></span><strong class="bar-value">{{ e.count }}</strong></div></td><td class="photo-cell">{% if e.photo_count %}{{ e.photo_count }}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
+            <tr data-contributor-user="{{ e.user or '' }}"><td><button class="contributor-map-button" type="button" aria-label="Show map contributions by {{ e.user or 'unknown contributor' }}">{{ e.user or '(unknown)' }}</button></td><td><div class="bar-cell"><svg class="bar-track bar-track--contributors" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (e.count / contributor_max * 100) if contributor_max else 0 }}" height="14" rx="3"></rect></svg><strong class="bar-value">{{ e.count }}</strong></div></td><td class="photo-cell">{% if e.photo_count %}{{ e.photo_count }}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
             {% endfor %}
             </tbody>
           </table>
@@ -654,7 +660,7 @@
             <tbody>
             {% set qt_max = stats.quest_type_breakdown | map(attribute='count') | max %}
             {% for e in stats.quest_type_breakdown %}
-            <tr><td>{{ e.category or '(unknown)' }}</td><td><div class="bar-cell"><span class="bar-track" style="background:var(--mm-accent);width:{{ (e.count / qt_max * 100) if qt_max else 0 }}%"></span><strong class="bar-value">{{ e.count }}</strong></div></td><td class="photo-cell">{% if e.photo_count %}{{ e.photo_count }}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
+            <tr><td>{{ e.category or '(unknown)' }}</td><td><div class="bar-cell"><svg class="bar-track bar-track--quests" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (e.count / qt_max * 100) if qt_max else 0 }}" height="14" rx="3"></rect></svg><strong class="bar-value">{{ e.count }}</strong></div></td><td class="photo-cell">{% if e.photo_count %}{{ e.photo_count }}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
             {% endfor %}
             </tbody>
           </table>
@@ -684,7 +690,7 @@
             <tbody>
             {% set fc_max = stats.features_created | map(attribute='count') | max %}
             {% for e in stats.features_created %}
-            <tr><td>{{ e.feature_type }}</td><td><div class="bar-cell"><span class="bar-track" style="background:#0d6efd;width:{{ (e.count / fc_max * 100) if fc_max else 0 }}%"></span><strong class="bar-value">{{ e.count }}</strong></div></td></tr>
+            <tr><td>{{ e.feature_type }}</td><td><div class="bar-cell"><svg class="bar-track bar-track--features" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (e.count / fc_max * 100) if fc_max else 0 }}" height="14" rx="3"></rect></svg><strong class="bar-value">{{ e.count }}</strong></div></td></tr>
             {% endfor %}
             </tbody>
           </table>
@@ -724,9 +730,9 @@
             <thead><tr><th>Question</th><th class="question-tag">Tag</th><th class="question-count">Times answered</th></tr></thead>
             <tbody>
             {% for q in cat.questions %}
-            <tr class="question-row"><td>{{ q.label }}</td><td class="question-tag">{{ q.tag }}</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:{{ (q.times_answered / (cat.questions | map(attribute='times_answered') | max) * 100) if (cat.questions | map(attribute='times_answered') | max) else 0 }}%"></span><strong class="bar-value">{{ q.times_answered }}</strong></div></td></tr>
+            <tr class="question-row"><td>{{ q.label }}</td><td class="question-tag">{{ q.tag }}</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (q.times_answered / (cat.questions | map(attribute='times_answered') | max) * 100) if (cat.questions | map(attribute='times_answered') | max) else 0 }}" height="14" rx="3"></rect></svg><strong class="bar-value">{{ q.times_answered }}</strong></div></td></tr>
             {% for choice in q.choices %}
-            <tr class="choice-row"><td class="choice-label">{{ choice.label }}</td><td class="choice-value">{{ choice.value }}</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:{{ (choice.count / q.times_answered * 100) if q.times_answered else 0 }}%"></span><strong class="bar-value">{{ choice.count }}</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">{{ choice.label }}</td><td class="choice-value">{{ choice.value }}</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (choice.count / q.times_answered * 100) if q.times_answered else 0 }}" height="14" rx="3"></rect></svg><strong class="bar-value">{{ choice.count }}</strong></div></td></tr>
             {% endfor %}
             {# C9: per-question KartaView gallery (populated by JS) #}
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="{{ q.tag }}"></div></td></tr>
@@ -778,8 +784,8 @@
   </dialog>
 
   {# Inline stats as JSON — _safe_json escapes <, >, & to prevent XSS via tag injection #}
-  <script>{% include "report_theme_controls.js" %}</script>
-  <script>const STATS = {{ stats_json | safe }};</script>
+  <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_controls.js" %} MM_JINJA_EMBED_END */</script>
+  <script>/* MM_JINJA_EMBED_BEGIN const STATS = {{ stats_json | safe }}; MM_JINJA_EMBED_END */</script>
 
   {# Map CDN dependency — cards and tables remain usable if it fails #}
   <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js" crossorigin="anonymous"></script>

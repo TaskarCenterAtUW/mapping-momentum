@@ -440,6 +440,11 @@ def test_aggregate_report_places_map_before_contributors_and_syncs_theme(
     stats_path = _write_report(tmp_path / "layout", stats)
     html = render_aggregate_report(aggregate_reports([stats_path]))
 
+    assert "MM_JINJA_EMBED_" not in html
+    assert re.search(
+        r'<svg class="bar-fill"[^>]*><rect width="100(?:\.0+)?"',
+        html,
+    )
     assert html.index('aria-labelledby="map-heading"') < html.index(
         'aria-labelledby="contributors-heading"'
     )

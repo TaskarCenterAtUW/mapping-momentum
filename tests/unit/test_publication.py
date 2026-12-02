@@ -641,7 +641,7 @@ def test_publication_index_matches_report_map_presentation(
     assert "new maplibregl.NavigationControl(), 'top-left'" in index
     assert "attributionControl: false" in index
     assert "Browse the report list beside the map." in index
-    assert "MM_JINJA_INCLUDE_" not in index
+    assert "MM_JINJA_EMBED_" not in index
     assert "report_theme_bootstrap.js" not in index
     assert "report_theme_controls.js" not in index
     for style in ("positron", "bright", "liberty", "dark", "fiord"):
