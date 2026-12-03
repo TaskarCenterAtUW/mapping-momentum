@@ -77,6 +77,7 @@ The resulting anonymized previews are `local-output/v<project-version>/anonymize
 
 ## Inspect and Verify
 
+- Use Device Emulation with a 1440 × 900 CSS-pixel viewport as the default visual-review target; also check responsive breakpoints relevant to the change.
 - Open the anonymized event reports and aggregate in a browser; reuse the same preview tab after rerendering, and check desktop/mobile layouts, theme states, keyboard behavior, and export behavior when those areas changed.
 - If the user shares an active browser page, reuse and reload that tab after rendering; when matching control size, compare rendered bounds in the browser rather than relying on class names or CSS declarations alone.
 - Run the focused regression tests `python -m pytest tests/unit/test_outputs.py tests/unit/test_aggregate.py`; add or adjust focused assertions for any new behavior.

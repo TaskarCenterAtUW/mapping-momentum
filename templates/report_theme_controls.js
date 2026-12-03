@@ -268,6 +268,10 @@
 
     Array.from(categories.entries())
       .sort(function (left, right) {
+        var priorityDifference =
+          reportUi.markerRenderPriority(right[0], "quest") -
+          reportUi.markerRenderPriority(left[0], "quest");
+        if (priorityDifference !== 0) return priorityDifference;
         return left[1].localeCompare(right[1]);
       })
       .forEach(function (entry) {
@@ -288,6 +292,214 @@
 
   reportUi.markerIconName = function (shape) {
     return "mm-report-marker-" + shape;
+  };
+
+  // Unknown and custom categories fall into the "other" tier.
+  function normalizeMarkerCategory(category) {
+    return typeof category === "string"
+      ? category.trim().toLowerCase().replace(/[\s_-]+/g, " ")
+      : "";
+  }
+
+  var crossingMarkerCategories = new Set(["crossing", "crossings"]);
+  var curbMarkerCategories = new Set([
+    "curb",
+    "curbs",
+    "kerb",
+    "kerbs",
+    "generic curb",
+    "generic curbs",
+    "generic kerb",
+    "generic kerbs",
+    "raised curb",
+    "raised curbs",
+    "raised kerb",
+    "raised kerbs",
+    "rolled curb",
+    "rolled curbs",
+    "rolled kerb",
+    "rolled kerbs",
+    "curb ramp",
+    "curb ramps",
+    "kerb ramp",
+    "kerb ramps",
+    "flush curb",
+    "flush curbs",
+    "flush kerb",
+    "flush kerbs",
+  ]);
+  var sidewalkMarkerCategories = new Set(["sidewalk", "sidewalks"]);
+  var coreMarkerCategories = new Set([
+    "bare node",
+    "bare nodes",
+    "footway",
+    "footways",
+    "traffic island",
+    "traffic islands",
+    "steps",
+    "living street",
+    "living streets",
+    "pedestrian road",
+    "pedestrian roads",
+    "motor vehicle road",
+    "motor vehicle roads",
+    "road",
+    "roads",
+    "primary street",
+    "primary streets",
+    "secondary street",
+    "secondary streets",
+    "tertiary street",
+    "tertiary streets",
+    "residential street",
+    "residential streets",
+    "service road",
+    "service roads",
+    "driveway",
+    "driveways",
+    "alley",
+    "alleys",
+    "parking aisle",
+    "parking aisles",
+    "unclassified road",
+    "unclassified roads",
+    "trunk road",
+    "trunk roads",
+    "pedestrian zone",
+    "pedestrian zones",
+  ]);
+  var adjacentMarkerCategories = new Set([
+    "power pole",
+    "power poles",
+    "fire hydrant",
+    "fire hydrants",
+    "bench",
+    "benches",
+    "bollard",
+    "bollards",
+    "manhole",
+    "manholes",
+    "street lamp",
+    "street lamps",
+    "waste basket",
+    "waste baskets",
+    "tree",
+    "trees",
+    "fence",
+    "fences",
+    "tree row",
+    "tree rows",
+    "building",
+    "buildings",
+    "wood",
+    "woods",
+  ]);
+
+  reportUi.markerRenderPriority = function (category, kind) {
+    if (kind === "note") return 0;
+    var normalizedCategory = normalizeMarkerCategory(category);
+    if (crossingMarkerCategories.has(normalizedCategory)) return 6;
+    if (curbMarkerCategories.has(normalizedCategory)) return 5;
+    if (sidewalkMarkerCategories.has(normalizedCategory)) return 4;
+    if (coreMarkerCategories.has(normalizedCategory)) return 3;
+    if (adjacentMarkerCategories.has(normalizedCategory)) return 2;
+    return 1;
+  };
+
+  reportUi.markerRenderGroups = function () {
+    // MapLibre draws later layers above earlier ones, so return groups low-to-high.
+    return [
+      { id: "other", priority: 1 },
+      { id: "adjacent", priority: 2 },
+      { id: "other-core", priority: 3 },
+      { id: "sidewalks", priority: 4 },
+      { id: "curbs", priority: 5 },
+      { id: "crossings", priority: 6 },
+    ];
+  };
+
+  reportUi.markerZoomExpressions = function () {
+    return {
+      circleRadius: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        2,
+        7,
+        3.25,
+        11,
+        4.6,
+        15,
+        6,
+      ],
+      circleStrokeWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.75,
+        7,
+        1.15,
+        11,
+        1.6,
+        15,
+        2,
+      ],
+      iconSize: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.16,
+        7,
+        0.27,
+        11,
+        0.39,
+        15,
+        0.5,
+      ],
+      // Avoid square-looking SDF halos at overview zooms.
+      iconHaloWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0,
+        7,
+        0.5,
+        11,
+        1.6,
+        15,
+        2,
+      ],
+      highlightRadius: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        4,
+        7,
+        6,
+        11,
+        8,
+        15,
+        9,
+      ],
+      highlightStrokeWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        1,
+        7,
+        1.5,
+        11,
+        2,
+        15,
+        2.5,
+      ],
+    };
   };
 
   function markerShapePoints(shape) {

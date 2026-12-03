@@ -20,6 +20,7 @@ Use this workflow when asked to generate all reports for the current project ver
 - Keep generated files under ignored `local-output/v<project-version>/`. Do not prepare, push, or promote a publication snapshot unless explicitly requested.
 - Do not use `utilities/generate_all.py` for this workflow: it fetches live event data and regenerates the entire suite.
 - This is a data-generation workflow, not an interactive design review. Do not take screenshots unless the user also asks for a visual review.
+- If visual review is requested, use Device Emulation with a 1440 × 900 CSS-pixel viewport as the default desktop target, then check responsive breakpoints relevant to the change.
 
 ## Workflow
 

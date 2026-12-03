@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="An anonymized public library of Mapping Momentum event and aggregate reports.">
+  <title>{{ page_title }}</title>
+  {% if event_map_data.features %}
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" crossorigin="anonymous">
+  {% endif %}
+  <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_bootstrap.js" %} MM_JINJA_EMBED_END */</script>
+  <style>
+    /* MM_JINJA_EMBED_BEGIN {% include "report_theme.css" %} MM_JINJA_EMBED_END */
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    .landing-page {
+      --mm-content-width: 1280px;
+    }
+
+    .landing-page .skip-link {
+      position: absolute;
+    }
+
+    .landing-page .skip-link:not(:focus) {
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+
+    .landing-feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      align-items: stretch;
+    }
+
+    .landing-hero {
+      overflow: hidden;
+      padding: clamp(1.5rem, 4vw, 3.25rem);
+      border: 1px solid var(--mm-border);
+      border-radius: var(--mm-radius-xl);
+      background:
+        radial-gradient(
+          circle at 88% 18%,
+          color-mix(in srgb, var(--mm-primary) 22%, transparent),
+          transparent 17rem
+        ),
+        linear-gradient(
+          135deg,
+          var(--mm-surface-strong),
+          color-mix(in srgb, var(--mm-primary-soft) 74%, var(--mm-surface))
+        );
+      box-shadow: var(--mm-panel-shadow);
+    }
+
+    .landing-hero-copy {
+      max-width: 44rem;
+    }
+
+    .landing-hero h1 {
+      margin: 0;
+      color: var(--mm-text);
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      font-weight: 760;
+      letter-spacing: -0.055em;
+      line-height: 1.02;
+    }
+
+    .landing-lede {
+      max-width: 39rem;
+      margin-top: 1.1rem;
+      color: var(--mm-muted);
+      font-size: clamp(1rem, 1.5vw, 1.15rem);
+    }
+
+    .landing-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.8rem 1.1rem;
+      margin-top: 1.7rem;
+    }
+
+    .landing-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      min-height: 2.8rem;
+      padding: 0.7rem 1rem;
+      border: 1px solid var(--mm-primary);
+      border-radius: var(--mm-radius-md);
+      background: var(--mm-primary);
+      color: var(--mm-accent-contrast);
+      box-shadow: 0 10px 24px rgba(var(--mm-primary-rgb), 0.22);
+      font-weight: 700;
+      text-decoration: none;
+      transition:
+        box-shadow 0.16s ease,
+        filter 0.16s ease;
+    }
+
+    .landing-button:hover {
+      color: var(--mm-accent-contrast);
+      filter: brightness(1.06);
+    }
+
+    .landing-button:focus-visible,
+    .landing-report-scroll:focus-visible,
+    .landing-report-link:focus-visible {
+      outline: 3px solid var(--mm-primary);
+      outline-offset: 2px;
+    }
+
+    .landing-arrow {
+      width: 1.1rem;
+      height: 1.1rem;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.8;
+    }
+
+    .landing-sharing,
+    .landing-section {
+      margin-top: 2rem;
+    }
+
+    .landing-sharing,
+    .landing-map-card,
+    .landing-report-card {
+      --mm-panel-padding: clamp(1.2rem, 3vw, 2rem);
+      margin-bottom: 0;
+    }
+
+    .landing-report-layout {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      align-items: stretch;
+      margin-top: 0.9rem;
+    }
+
+    .landing-report-layout > .landing-section {
+      margin-top: 0;
+    }
+
+    #event-map {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .landing-map-status,
+    .landing-map-empty {
+      margin: 0.75rem 0 0;
+      color: var(--mm-muted);
+      font-size: 0.88rem;
+    }
+
+    .landing-map-empty {
+      padding: 1.25rem;
+      border: 1px dashed var(--mm-border);
+      border-radius: var(--mm-radius-lg);
+      background: var(--mm-panel-background);
+    }
+
+    .landing-map-popup {
+      display: grid;
+      gap: 0.45rem;
+    }
+
+    .landing-map-popup a {
+      color: var(--mm-link);
+      font-weight: 700;
+    }
+
+    .landing-map-marker {
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--mm-text);
+      cursor: pointer;
+      font: inherit;
+      text-decoration: none;
+    }
+
+    .landing-map-marker:focus-visible {
+      outline: 3px solid var(--mm-primary);
+      outline-offset: 3px;
+    }
+
+    .landing-map-marker-label {
+      display: none;
+      max-width: 15rem;
+      margin-bottom: 0.2rem;
+      padding: 0.12rem 0.4rem;
+      overflow: hidden;
+      pointer-events: none;
+      border: 1px solid var(--mm-border);
+      border-radius: var(--mm-radius-sm);
+      background: var(--mm-surface-strong);
+      box-shadow: var(--mm-soft-shadow);
+      color: var(--mm-text);
+      font-size: 0.68rem;
+      font-weight: 750;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .landing-map-marker:hover .landing-map-marker-label,
+    .landing-map-marker:focus-visible .landing-map-marker-label {
+      display: block;
+    }
+
+    .landing-map-marker-dot {
+      width: 0.9rem;
+      height: 0.9rem;
+      border: 2px solid var(--mm-surface-strong);
+      border-radius: 50%;
+      background: var(--mm-primary);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.42);
+    }
+
+    .landing-map-marker--multiple {
+      min-width: 1.7rem;
+      min-height: 1.7rem;
+      padding: 0.12rem;
+      border: 2px solid var(--mm-surface-strong);
+      border-radius: 50%;
+      background: var(--mm-primary);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.42);
+      color: var(--mm-accent-contrast);
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .landing-sharing {
+      margin-top: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .landing-sharing h2,
+    .landing-section h2 {
+      margin: 0;
+      color: var(--mm-text);
+      font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .landing-section h2 {
+      margin-top: 0.35rem;
+    }
+
+    .landing-sharing-intro > p:last-child,
+    .landing-section-intro {
+      margin: 0.65rem 0 0;
+      color: var(--mm-muted);
+    }
+
+    .landing-sharing-grid {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .landing-sharing-card {
+      --mm-panel-padding: 1rem 1.1rem;
+      margin-bottom: 0;
+      border-radius: var(--mm-radius-md);
+      background: var(--mm-surface);
+      box-shadow: none;
+    }
+
+    .landing-sharing-card h3 {
+      margin: 0.3rem 0 0;
+      color: var(--mm-text);
+      font-size: 1rem;
+    }
+
+    .landing-sharing-card p:not(.report-eyebrow) {
+      margin: 0.3rem 0 0;
+      color: var(--mm-muted);
+      font-size: 0.9rem;
+    }
+
+    .landing-section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .landing-section-heading > div {
+      max-width: 44rem;
+    }
+
+    .landing-report-groups {
+      display: grid;
+    }
+
+    .landing-report-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .landing-report-scroll--events {
+      max-height: 22rem;
+    }
+
+    .landing-report-scroll--aggregates {
+      max-height: 12rem;
+    }
+
+    .landing-report-group + .landing-report-group {
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--mm-border);
+    }
+
+    .landing-report-group-heading {
+      margin: 0 0 0.35rem;
+      color: var(--mm-primary);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .landing-report-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .landing-report-list li + li {
+      border-top: 1px solid var(--mm-border);
+    }
+
+    .landing-report-link {
+      display: flex;
+      min-height: 2.8rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      padding: 0.45rem 0.35rem;
+      border-radius: var(--mm-radius-sm);
+      color: var(--mm-text);
+      text-decoration: none;
+    }
+
+    .landing-report-link:hover {
+      background: var(--mm-surface);
+      color: var(--mm-link);
+    }
+
+    .landing-report-copy {
+      min-width: 0;
+    }
+
+    .landing-report-name {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .landing-report-subtitle {
+      display: block;
+      margin-top: 0.15rem;
+      color: var(--mm-muted);
+      font-size: 0.75rem;
+    }
+
+    .landing-report-meta {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: flex-end;
+      flex-direction: column;
+      gap: 0.05rem;
+      color: var(--mm-muted);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    .landing-report-meta time {
+      font-weight: 650;
+    }
+
+    .landing-report-meta-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .landing-report-link:focus-visible {
+      position: relative;
+      z-index: 1;
+    }
+
+    .landing-report-scroll:focus-visible {
+      border-radius: var(--mm-radius-sm);
+    }
+
+    .landing-report-empty {
+      margin: 0;
+      color: var(--mm-muted);
+    }
+
+    .landing-report-link {
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    @media (max-width: 1100px) {
+      .landing-feature-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .landing-report-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .landing-sharing {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .landing-hero {
+        padding: 1.35rem;
+      }
+
+      .landing-hero-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .landing-button {
+        justify-content: flex-start;
+      }
+
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .landing-report-link {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body class="landing-page">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="report-navbar" role="banner">
+    <div class="report-navbar-inner">
+      <a class="report-brand" href="./index.html" aria-label="Mapping Momentum public report library">
+        <span class="report-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2.5a7 7 0 0 0-7 7c0 5.2 7 12 7 12s7-6.8 7-12a7 7 0 0 0-7-7Zm0 10.1a3.1 3.1 0 1 1 0-6.2 3.1 3.1 0 0 1 0 6.2Z"></path>
+          </svg>
+        </span>
+        <span class="report-brand-copy">
+          <span class="report-brand-title">Mapping Momentum</span>
+          <span class="report-brand-subtitle">Public report library</span>
+        </span>
+      </a>
+      <div class="report-nav-actions">
+        <div class="report-theme-group" role="group" aria-label="Color theme">
+          <button type="button" class="report-theme-button" data-theme-mode="light" aria-pressed="false">Light</button>
+          <button type="button" class="report-theme-button" data-theme-mode="dark" aria-pressed="false">Dark</button>
+          <button type="button" class="report-theme-button" data-theme-mode="auto" aria-pressed="true">Auto</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="report-main landing-main">
+    <div class="landing-feature-grid">
+      <section class="landing-hero" aria-labelledby="page-heading">
+        <div class="landing-hero-copy">
+          <h1 id="page-heading">Community mapping, made visible.</h1>
+          <p class="landing-lede">
+            Mapping Momentum turns mapping activity in TDEI Workspaces into clear
+            reports of community contribution and progress.
+          </p>
+          <div class="landing-hero-actions">
+            <a class="landing-button" href="#public-reports">
+              Browse public reports
+              <svg class="landing-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                <path d="M4 12h15m-6-6 6 6-6 6"></path>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="sharing-model" class="landing-sharing section-card" aria-labelledby="sharing-heading">
+        <div class="landing-sharing-intro">
+          <h2 id="sharing-heading">One workflow, two kinds of access.</h2>
+          <p>
+            Full reports support internal analysis and work with relevant partners.
+            Public reports are anonymized snapshots designed for sharing and for
+            embedding in the TCAT Wiki's events pages.
+          </p>
+        </div>
+        <div class="landing-sharing-grid">
+          <article class="card landing-sharing-card">
+            <p class="report-eyebrow">Internal and partner use</p>
+            <h3>Full reports</h3>
+            <p>Detailed reports are shared separately with the teams and partners who need them.</p>
+          </article>
+          <article class="card landing-sharing-card">
+            <p class="report-eyebrow">Public and Wiki embeds</p>
+            <h3>Anonymized reports</h3>
+            <p>The reports in this library are the public versions used on TCAT Wiki event pages.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <div class="landing-report-layout">
+      <section id="event-map-overview" class="section-card landing-section landing-map-card" aria-labelledby="event-map-heading">
+        <div class="landing-section-heading">
+            <div>
+              <h2 id="event-map-heading">Where the work happens.</h2>
+              <p class="landing-section-intro">
+                Hover or focus a point to see its event name; select it to open the report.
+                Locations are approximate centers calculated from anonymized report data
+                during publication.
+              </p>
+            </div>
+        </div>
+        {% if event_map_data.features %}
+        <div class="map-wrapper">
+            <div id="event-map" role="region" aria-label="Interactive map of published event reports"></div>
+            <div class="map-attribution">
+              Data:
+              <a href="https://workspaces.sidewalks.washington.edu/" target="_blank" rel="noopener noreferrer">TDEI Workspaces</a>
+              contributors | Map:
+              <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>
+              • <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>
+              • <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+            </div>
+            <label class="sr-only" for="map-style">Basemap style</label>
+            <select id="map-style" aria-label="Basemap style">
+              <option value="positron" selected>Positron</option>
+              <option value="bright">Bright</option>
+              <option value="liberty">Liberty</option>
+              <option value="dark">Dark</option>
+              <option value="fiord">Fiord</option>
+            </select>
+        </div>
+        <p id="event-map-status" class="landing-map-status" role="status">Loading map...</p>
+        {% else %}
+        <p class="landing-map-empty">
+            No published event reports have mappable locations yet. All available reports are listed beside the map.
+        </p>
+        {% endif %}
+      </section>
+
+      <section id="public-reports" class="section-card landing-section landing-report-card" aria-labelledby="reports-heading">
+        <div class="landing-section-heading">
+          <div>
+              <h2 id="reports-heading">Explore the work.</h2>
+              <p class="landing-section-intro">Browse recent events and combined reports.</p>
+          </div>
+            <p class="card-count">
+              {{ event_links|length }} events / {{ aggregate_links|length }} aggregates
+            </p>
+        </div>
+
+        <div class="landing-report-groups">
+          <section class="landing-report-group" aria-labelledby="event-heading">
+            <h3 id="event-heading" class="landing-report-group-heading">Event reports</h3>
+            {% if event_links %}
+            <div class="landing-report-scroll landing-report-scroll--events" role="region" aria-label="Event report list" tabindex="0">
+              <ol class="landing-report-list">
+                {% for report in event_links %}
+                <li>
+                  <a class="landing-report-link" href="{{ report.href }}">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">{{ report.event_name }}</span>
+                      {% if report.activity_name != report.event_name %}
+                      <span class="landing-report-subtitle">{{ report.activity_name }}</span>
+                      {% endif %}
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="{{ report.date_iso }}">{{ report.date_label }}</time>
+                    </span>
+                  </a>
+                </li>
+                {% endfor %}
+              </ol>
+            </div>
+            {% else %}
+            <p class="landing-report-empty">No public event reports are available yet.</p>
+            {% endif %}
+          </section>
+
+          <section class="landing-report-group" aria-labelledby="aggregate-heading">
+            <h3 id="aggregate-heading" class="landing-report-group-heading">Aggregate reports</h3>
+            {% if aggregate_links %}
+            <div class="landing-report-scroll landing-report-scroll--aggregates" role="region" aria-label="Aggregate report list" tabindex="0">
+              <ol class="landing-report-list">
+                {% for report in aggregate_links %}
+                <li>
+                  <a class="landing-report-link" href="{{ report.href }}">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">{{ report.title }}</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <span class="landing-report-meta-label">Latest event</span>
+                      <time datetime="{{ report.date_iso }}" aria-label="Latest included event: {{ report.date_label }}">
+                        {{ report.date_label }}
+                      </time>
+                    </span>
+                  </a>
+                </li>
+                {% endfor %}
+              </ol>
+            </div>
+            {% else %}
+            <p class="landing-report-empty">No public aggregate reports are available yet.</p>
+            {% endif %}
+          </section>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <footer class="report-footer" aria-label="Site footer">
+    <span>© <a href="https://tcat.cs.washington.edu/" target="_blank" rel="noopener noreferrer">Taskar Center for Accessible Technology</a></span>
+    <span aria-hidden="true">•</span>
+    <a href="https://github.com/TaskarCenterAtUW/mapping-momentum" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span aria-hidden="true">•</span>
+    <a href="https://taskarcenteratuw.github.io/tcat-wiki/workspaces/mapping-momentum/user-manual/" target="_blank" rel="noopener noreferrer">User Manual</a>
+    <span aria-hidden="true">•</span>
+    <span>Mapping Momentum v{{ app_version }}</span>
+  </footer>
+
+  {% if event_map_data.features %}
+  <script id="event-map-data" type="application/json">{{ event_map_data|tojson }}</script>
+  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js" crossorigin="anonymous"></script>
+  <script>
+    (function () {
+      var mapElement = document.getElementById('event-map');
+      var mapStatus = document.getElementById('event-map-status');
+      var mapStyle = document.getElementById('map-style');
+      var mapData = JSON.parse(document.getElementById('event-map-data').textContent);
+      var root = document.documentElement;
+
+      if (typeof maplibregl === 'undefined') {
+        mapStatus.textContent = 'The map could not be loaded. Browse the report list beside the map.';
+        mapStyle.disabled = true;
+        return;
+      }
+
+      var styles = {
+        positron: 'https://tiles.openfreemap.org/styles/positron',
+        bright: 'https://tiles.openfreemap.org/styles/bright',
+        liberty: 'https://tiles.openfreemap.org/styles/liberty',
+        dark: 'https://tiles.openfreemap.org/styles/dark',
+        fiord: 'https://tiles.openfreemap.org/styles/fiord'
+      };
+      mapStyle.value = root.dataset.theme === 'dark' ? 'fiord' : 'positron';
+      var hasFitBounds = false;
+      var mapReady = false;
+      var eventMarkers = [];
+      var map = new maplibregl.Map({
+        container: mapElement,
+        style: styles[mapStyle.value],
+        center: [-98.35, 39.5],
+        zoom: 3,
+        attributionControl: false
+      });
+      map.addControl(new maplibregl.NavigationControl(), 'top-left');
+
+      mapStyle.addEventListener('change', function () {
+        var nextStyle = styles[mapStyle.value];
+        if (!nextStyle) {
+          console.error('Unknown OpenFreeMap style:', mapStyle.value);
+          return;
+        }
+        map.setStyle(nextStyle, { diff: false });
+      });
+
+      function fitEventBounds() {
+        if (hasFitBounds || !mapData.features.length) return;
+        hasFitBounds = true;
+        var bounds = new maplibregl.LngLatBounds();
+        var coordinates = mapData.features.map(function (feature) {
+          return feature.geometry.coordinates;
+        });
+        coordinates.forEach(function (coordinate) {
+          bounds.extend(coordinate);
+        });
+        var distinctCoordinates = new Set(coordinates.map(function (coordinate) {
+          return coordinate.join(',');
+        }));
+        if (distinctCoordinates.size === 1) {
+          map.setCenter(coordinates[0]).setZoom(10);
+        } else {
+          map.fitBounds(bounds, { padding: 48, maxZoom: 10, duration: 0 });
+        }
+      }
+
+      function createEventMarkers() {
+        if (!mapReady) return;
+        eventMarkers.forEach(function (marker) {
+          marker.remove();
+        });
+        eventMarkers = [];
+        var featureGroups = [];
+        mapData.features.forEach(function (feature) {
+          var point = map.project(feature.geometry.coordinates);
+          var group = featureGroups.find(function (candidate) {
+            return candidate.some(function (member) {
+              return Math.hypot(
+                point.x - member.point.x,
+                point.y - member.point.y
+              ) < 24;
+            });
+          });
+          if (!group) {
+            group = [];
+            featureGroups.push(group);
+          }
+          group.push({ feature: feature, point: point });
+        });
+
+        featureGroups.forEach(function (group) {
+          var features = group.map(function (member) {
+            return member.feature;
+          });
+          var marker;
+          if (features.length === 1) {
+            marker = document.createElement('a');
+            marker.href = features[0].properties.href;
+            marker.setAttribute(
+              'aria-label',
+              'Open report: ' + features[0].properties.label
+            );
+            marker.title = features[0].properties.label;
+            marker.className = 'landing-map-marker';
+            var label = document.createElement('span');
+            label.className = 'landing-map-marker-label';
+            label.textContent = features[0].properties.label;
+            marker.appendChild(label);
+            var dot = document.createElement('span');
+            dot.className = 'landing-map-marker-dot';
+            marker.appendChild(dot);
+            eventMarkers.push(
+              new maplibregl.Marker({ element: marker, anchor: 'bottom' })
+                .setLngLat(features[0].geometry.coordinates)
+                .addTo(map)
+            );
+          } else {
+            var center = group.reduce(
+              function (total, member) {
+                return {
+                  x: total.x + member.point.x / group.length,
+                  y: total.y + member.point.y / group.length
+                };
+              },
+              { x: 0, y: 0 }
+            );
+            var coordinates = map.unproject([center.x, center.y]).toArray();
+            marker = document.createElement('button');
+            marker.type = 'button';
+            marker.className =
+              'landing-map-marker landing-map-marker--multiple';
+            marker.textContent = String(features.length);
+            marker.setAttribute(
+              'aria-label',
+              'Choose from ' + features.length + ' event reports'
+            );
+            var links = document.createElement('div');
+            links.className = 'landing-map-popup';
+            features.forEach(function (feature) {
+              var link = document.createElement('a');
+              link.href = feature.properties.href;
+              link.textContent = feature.properties.label;
+              links.appendChild(link);
+            });
+            var popup = new maplibregl.Popup({
+              offset: 10,
+              maxWidth: '320px'
+            }).setDOMContent(links);
+            eventMarkers.push(
+              new maplibregl.Marker({ element: marker, anchor: 'bottom' })
+                .setLngLat(coordinates)
+                .setPopup(popup)
+                .addTo(map)
+            );
+          }
+        });
+      }
+
+      map.on('load', function () {
+        mapReady = true;
+        mapStatus.hidden = true;
+        fitEventBounds();
+        createEventMarkers();
+      });
+      map.on('moveend', createEventMarkers);
+      map.on('resize', createEventMarkers);
+      map.on('error', function () {
+        if (!map.loaded()) {
+          mapStatus.textContent = 'The map could not be loaded. Browse the report list beside the map.';
+        }
+      });
+
+    })();
+  </script>
+  {% endif %}
+  <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_controls.js" %} MM_JINJA_EMBED_END */</script>
+</body>
+</html>

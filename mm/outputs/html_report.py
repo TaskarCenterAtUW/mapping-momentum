@@ -39,6 +39,8 @@ _DEFAULT_TEMPLATE_DIR = (
     if (_SOURCE_TEMPLATE_DIR / "activity_report.html").is_file()
     else _INSTALLED_TEMPLATE_DIR
 )
+_TEMPLATE_EMBED_PREFIX = "/* MM_JINJA_EMBED_BEGIN "
+_TEMPLATE_EMBED_SUFFIX = " MM_JINJA_EMBED_END */"
 
 
 def _application_version() -> str:
@@ -114,7 +116,7 @@ def _aggregate_series_name(stats: dict[str, Any], title: str) -> str:
 
 
 def _template_environment(template_dir: Path | None) -> Environment:
-    """Create the shared Jinja environment for report templates."""
+    """Create the shared Jinja environment for project HTML templates."""
     if template_dir is None:
         template_dir = _DEFAULT_TEMPLATE_DIR
     return Environment(
@@ -122,6 +124,28 @@ def _template_environment(template_dir: Path | None) -> Environment:
         autoescape=select_autoescape(["html"]),
         trim_blocks=True,
         lstrip_blocks=True,
+    )
+
+
+def _render_template(
+    template_name: str,
+    *,
+    template_dir: Path | None = None,
+    **context: Any,
+) -> str:
+    """Render a template and remove editor-only wrappers around Jinja embeds."""
+    rendered = (
+        _template_environment(template_dir)
+        .get_template(template_name)
+        .render(**context)
+    )
+    prefix_count = rendered.count(_TEMPLATE_EMBED_PREFIX)
+    suffix_count = rendered.count(_TEMPLATE_EMBED_SUFFIX)
+    if prefix_count != suffix_count:
+        raise ValueError(f"unbalanced embedded-template markers in {template_name}")
+    return rendered.replace(_TEMPLATE_EMBED_PREFIX, "").replace(
+        _TEMPLATE_EMBED_SUFFIX,
+        "",
     )
 
 
@@ -151,8 +175,6 @@ def render_report(
     str
         Complete HTML document as a UTF-8 string, ready to write to disk.
     """
-    template = _template_environment(template_dir).get_template("activity_report.html")
-
     # Title / subtitle — prefer event.report overrides, fall back to name/date.
     report_value: object = config.get("report")
     if report_value is None:
@@ -192,7 +214,9 @@ def render_report(
         raise TypeError("config.report.subtitle must be a string")
     subtitle = report_subtitle or default_subtitle
 
-    return template.render(
+    return _render_template(
+        "activity_report.html",
+        template_dir=template_dir,
         page_title=title,
         title=title,
         event_name=event_name_value or title,
@@ -215,10 +239,11 @@ def render_aggregate_report(
     template_dir: Path | None = None,
 ) -> str:
     """Render the aggregate contribution summary as a complete HTML document."""
-    template = _template_environment(template_dir).get_template("aggregate_report.html")
     title = stats.get("title") or "Aggregate Contribution Report"
     aggregate_series_name = _aggregate_series_name(stats, title)
-    return template.render(
+    return _render_template(
+        "aggregate_report.html",
+        template_dir=template_dir,
         page_title=title,
         title=title,
         aggregate_series_name=aggregate_series_name,

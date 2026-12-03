@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -104,10 +105,29 @@ def _event_config(repo: Path, event_id: str, *, publish: bool = True) -> None:
 def _write_anonymized_report(
     anonymized_root: Path,
     relative_path: str,
+    *,
+    markers: list[dict[str, object]] | None = None,
+    anonymized: bool = True,
+    write_stats: bool = True,
 ) -> Path:
     report_path = anonymized_root / relative_path
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("<html></html>\n", encoding="utf-8")
+    if write_stats:
+        stats_path = report_path.with_name("stats.json")
+        stats_path.write_text(
+            json.dumps(
+                {
+                    "anonymized": anonymized,
+                    "markers": (
+                        markers
+                        if markers is not None
+                        else [{"lat": 47.6, "lon": -122.3}]
+                    ),
+                }
+            ),
+            encoding="utf-8",
+        )
     return report_path
 
 
@@ -349,6 +369,10 @@ def test_prepare_publication_index_uses_explicit_aggregates_and_omits_golden_sam
     )
     _write_anonymized_report(
         anonymized_root,
+        "events/aggregates/older/index.html",
+    )
+    _write_anonymized_report(
+        anonymized_root,
         "events/aggregates/hidden/index.html",
     )
     aggregate_root = tmp_path / "configs" / "aggregates"
@@ -366,6 +390,21 @@ def test_prepare_publication_index_uses_explicit_aggregates_and_omits_golden_sam
         ),
         encoding="utf-8",
     )
+    (aggregate_root / "older.json").write_text(
+        json.dumps(
+            {
+                "id": "older",
+                "title": "Older Aggregate Contribution Report",
+                "reports": [
+                    {
+                        "event_id": "2026-01-01-nda-one",
+                        "activity_id": "aviv-scoutroute",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
     staged_snapshots = _configure_prepare_fakes(monkeypatch, tmp_path)
 
     prepared = publication.prepare_publication(tmp_path, anonymized_root)
@@ -373,18 +412,286 @@ def test_prepare_publication_index_uses_explicit_aggregates_and_omits_golden_sam
     assert (prepared.staging_directory / "candidate.json").is_file()
     assert len(staged_snapshots) == 1
     index, staged_files = staged_snapshots[0]
-    assert "events/2026-01-01-nda-one/index.html" in index
-    assert "events/2026-01-02-nda-two/index.html" in index
+    assert '<main id="main-content"' in index
+    assert "Community mapping, made visible." in index
+    assert 'class="landing-feature-grid"' in index
+    assert re.search(
+        r'<div class="landing-feature-grid">\s*'
+        r'<section class="landing-hero".*?</section>\s*'
+        r'<section id="sharing-model" class="landing-sharing section-card"'
+        r".*?</section>\s*"
+        r"</div>",
+        index,
+        re.DOTALL,
+    )
+    assert '<body class="landing-page">' in index
+    assert "--mm-content-width: 1280px;" in index
+    assert 'class="card landing-sharing-card"' in index
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in index
+    assert re.search(
+        r"\.landing-feature-grid\s*\{[^}]*align-items: stretch;",
+        index,
+    )
+    assert re.search(
+        r"\.landing-report-layout\s*\{[^}]*align-items: stretch;",
+        index,
+    )
+    assert re.search(r"\.landing-hero h1\s*\{\s*margin: 0;", index)
+    assert re.search(
+        r"\.landing-hero h1\s*\{[^}]*"
+        r"font-size: clamp\(2rem, 3\.5vw, 3rem\);",
+        index,
+    )
+    assert not re.search(r"\.landing-hero h1\s*\{[^}]*max-width:", index)
+    assert re.search(
+        r"@media \(max-width: 1100px\)\s*\{\s*"
+        r"\.landing-feature-grid\s*\{\s*"
+        r"grid-template-columns: minmax\(0, 1fr\);",
+        index,
+    )
+    assert "TDEI Workspaces / Public reports" not in index
+    assert "A responsible reporting model" not in index
+    assert "How reports are shared" not in index
+    assert 'class="landing-visual"' not in index
+    assert 'class="landing-stat-card"' not in index
+    assert (
+        'id="event-map-overview" class="section-card landing-section landing-map-card"'
+    ) in index
+    assert 'class="landing-report-layout"' in index
+    assert (
+        'id="public-reports" class="section-card landing-section landing-report-card"'
+    ) in index
+    assert "event-map-note" not in index
+    assert "landing-map-note" not in index
+    assert "landing-eyebrow" not in index
+    assert re.search(
+        r"\.landing-page \.skip-link\s*\{\s*position: absolute;",
+        index,
+    )
+    assert ".landing-page .skip-link:not(:focus)" in index
+    assert "clip-path: inset(50%);" in index
+    assert ".skip-link:focus {" in index
+    assert re.search(
+        r"\.landing-feature-grid\s*\{[^}]*gap: 0\.9rem;",
+        index,
+    )
+    assert re.search(
+        r"\.landing-report-layout\s*\{[^}]*gap: 0\.9rem;"
+        r"[^}]*margin-top: 0\.9rem;",
+        index,
+    )
+    assert re.search(
+        r"\.report-main\s*\{[^}]*padding: 1\.25rem 0\.75rem 1\.5rem;",
+        index,
+    )
+    assert 'class="landing-report-scroll landing-report-scroll--events"' in index
+    assert 'class="landing-report-scroll landing-report-scroll--aggregates"' in index
+    assert 'aria-label="Event report list" tabindex="0"' in index
+    assert 'aria-label="Aggregate report list" tabindex="0"' in index
+    assert re.search(
+        r"\.landing-report-scroll--events\s*\{\s*max-height: 22rem;",
+        index,
+    )
+    assert re.search(
+        r"\.landing-report-scroll--aggregates\s*\{\s*max-height: 12rem;",
+        index,
+    )
+    assert "Full reports support internal analysis" in index
+    assert "TCAT Wiki" in index
+    assert 'data-theme-mode="dark"' in index
+    assert '<footer class="report-footer" aria-label="Site footer">' in index
+    assert "Taskar Center for Accessible Technology" in index
+    assert "Mapping Momentum v1.2.3" in index
+    event_group = re.search(
+        r'<section class="landing-report-group" '
+        r'aria-labelledby="event-heading">(.*?)</section>',
+        index,
+        re.DOTALL,
+    )
+    assert event_group is not None
+    event_hrefs = re.findall(
+        r'<a class="landing-report-link" href="([^"]+)"',
+        event_group.group(1),
+    )
+    assert event_hrefs == [
+        "events/2026-01-04-hidden-two/index.html",
+        "events/2026-01-03-hidden-one/index.html",
+        "events/2026-01-02-nda-two/index.html",
+        "events/2026-01-01-nda-one/index.html",
+    ]
+    aggregate_group = re.search(
+        r'<section class="landing-report-group" '
+        r'aria-labelledby="aggregate-heading">(.*?)</section>',
+        index,
+        re.DOTALL,
+    )
+    assert aggregate_group is not None
+    aggregate_hrefs = re.findall(
+        r'<a class="landing-report-link" href="([^"]+)"',
+        aggregate_group.group(1),
+    )
+    assert aggregate_hrefs == [
+        "aggregates/nda/index.html",
+        "aggregates/older/index.html",
+    ]
+    assert "Latest event" in aggregate_group.group(1)
+    assert "Jan 2, 2026" in aggregate_group.group(1)
     assert "aggregates/nda/index.html" in index
     assert "NDA Aggregate Contribution Report" in index
+    assert "Older Aggregate Contribution Report" in index
     assert "aggregates/hidden/index.html" not in index
     assert "2026-01-05-draft-hidden" not in index
     assert "2026-01-03-hidden-one" in index
     assert "2026-01-04-hidden-two" in index
+    assert "event-map-data" in index
     assert "golden-sample" not in index
     assert "events/2026-01-01-nda-one/index.html" in staged_files
     assert "aggregates/nda/index.html" in staged_files
+    assert "aggregates/older/index.html" in staged_files
     assert "golden-sample/index.html" in staged_files
+    assert not any(path.endswith("stats.json") for path in staged_files)
+
+
+def test_publication_index_embeds_coarse_medians_from_anonymized_stats(
+    tmp_path: Path,
+) -> None:
+    """Embed only rounded report locations and links, never marker details."""
+    event_id = "2026-01-01-map-point"
+    _ensure_project_version(tmp_path)
+    _event_config(tmp_path, event_id)
+    config_path = tmp_path / "configs" / "events" / event_id / "event.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config["name"] = "SRTS: John Stanford Int'l"
+    config["activities"][0]["label"] = "SRTS: John Stanford Int'l (1)"
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+    anonymized_root = tmp_path / "anonymized"
+    _write_anonymized_report(
+        anonymized_root,
+        f"events/{event_id}/aviv-scoutroute/index.html",
+        markers=[
+            {
+                "lat": 47.6012,
+                "lon": -122.3001,
+                "contributor": "private-marker-detail",
+            },
+            {"lat": 47.6031, "lon": -122.3002},
+            {"lat": 47.9, "lon": -122.8},
+        ],
+    )
+
+    index = publication._publication_index(tmp_path, anonymized_root)
+    match = re.search(
+        r'<script id="event-map-data" type="application/json">'
+        r"(.*?)</script>",
+        index,
+        re.DOTALL,
+    )
+
+    assert match is not None
+    map_data = json.loads(match.group(1))
+    assert map_data["type"] == "FeatureCollection"
+    assert len(map_data["features"]) == 1
+    feature = map_data["features"][0]
+    assert feature["geometry"]["coordinates"] == [-122.3, 47.603]
+    assert feature["properties"] == {
+        "eventName": "SRTS: John Stanford Int'l",
+        "activityName": "SRTS: John Stanford Int'l (1)",
+        "label": "SRTS: John Stanford Int'l (1)",
+        "href": f"events/{event_id}/index.html",
+    }
+    assert "private-marker-detail" not in index
+
+
+def test_publication_index_matches_report_map_presentation(
+    tmp_path: Path,
+) -> None:
+    """Reuse report map styles, controls, and attribution on the landing page."""
+    event_id = "2026-01-01-map-style"
+    _ensure_project_version(tmp_path)
+    _event_config(tmp_path, event_id)
+    anonymized_root = tmp_path / "anonymized"
+    _write_anonymized_report(
+        anonymized_root,
+        f"events/{event_id}/aviv-scoutroute/index.html",
+    )
+
+    index = publication._publication_index(tmp_path, anonymized_root)
+    normalized_html = re.sub(r"\s+", " ", index)
+    expected_attribution = (
+        'Data: <a href="https://workspaces.sidewalks.washington.edu/" '
+        'target="_blank" rel="noopener noreferrer">TDEI Workspaces</a> '
+        "contributors | Map: "
+        '<a href="https://openfreemap.org" target="_blank" '
+        'rel="noopener noreferrer">OpenFreeMap</a> • '
+        '<a href="https://www.openmaptiles.org/" target="_blank" '
+        'rel="noopener noreferrer">© OpenMapTiles</a> • '
+        '<a href="https://www.openstreetmap.org/copyright" target="_blank" '
+        'rel="noopener noreferrer">© OpenStreetMap contributors</a>'
+    )
+
+    assert '<div class="map-wrapper">' in index
+    assert 'class="section-card landing-section landing-map-card"' in index
+    assert '<select id="map-style" aria-label="Basemap style">' in index
+    assert expected_attribution in normalized_html
+    assert ".sr-only {" in index
+    assert ".map-wrapper .maplibregl-ctrl-group" in index
+    assert "#map-style {" in index
+    assert 'var preferredStyle = theme === "dark" ? "fiord" : "positron";' in index
+    assert "root.dataset.theme === 'dark' ? 'fiord' : 'positron'" in index
+    assert "new maplibregl.NavigationControl(), 'top-left'" in index
+    assert "attributionControl: false" in index
+    assert "Browse the report list beside the map." in index
+    assert "MM_JINJA_EMBED_" not in index
+    assert "report_theme_bootstrap.js" not in index
+    assert "report_theme_controls.js" not in index
+    for style in ("positron", "bright", "liberty", "dark", "fiord"):
+        assert f'<option value="{style}"' in index
+
+
+@pytest.mark.parametrize(
+    ("anonymized", "write_stats"),
+    [(False, True), (True, False)],
+    ids=["full-stats", "missing-stats"],
+)
+def test_publication_index_requires_anonymized_stats(
+    tmp_path: Path,
+    anonymized: bool,
+    write_stats: bool,
+) -> None:
+    """Do not generate public map data from missing or full report stats."""
+    event_id = "2026-01-01-map-point"
+    _event_config(tmp_path, event_id)
+    anonymized_root = tmp_path / "anonymized"
+    _write_anonymized_report(
+        anonymized_root,
+        f"events/{event_id}/aviv-scoutroute/index.html",
+        anonymized=anonymized,
+        write_stats=write_stats,
+    )
+
+    with pytest.raises(PublicationError, match="anonymized stats"):
+        publication._publication_index(tmp_path, anonymized_root)
+
+
+def test_publication_index_keeps_reports_without_mappable_markers(
+    tmp_path: Path,
+) -> None:
+    """Keep reports listed when their anonymized stats contain no coordinates."""
+    event_id = "2026-01-01-no-map-point"
+    _ensure_project_version(tmp_path)
+    _event_config(tmp_path, event_id)
+    anonymized_root = tmp_path / "anonymized"
+    _write_anonymized_report(
+        anonymized_root,
+        f"events/{event_id}/aviv-scoutroute/index.html",
+        markers=[],
+    )
+
+    index = publication._publication_index(tmp_path, anonymized_root)
+
+    assert 'id="event-map"' not in index
+    assert "No published event reports have mappable locations yet." in index
+    assert f"events/{event_id}/index.html" in index
 
 
 @pytest.mark.parametrize("value", [None, 42])

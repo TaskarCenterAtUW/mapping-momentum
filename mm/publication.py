@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
-import html
 import re
 import shutil
 import subprocess
 import tempfile
 import tomllib
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from math import isfinite
 from pathlib import Path
+from statistics import median
 from typing import Any, TypeGuard, cast
 
 from mm.common.io import read_json, require_safe_path_component, write_json, write_text
 from mm.config.aggregates import AggregateConfig, load_aggregate_configs
 from mm.config.loader import ConfigError, load_event_config
+from mm.outputs import html_report
 
 _FULL_SHA = re.compile(r"^[0-9A-Fa-f]{40,64}$")
 PRIVACY_AFFIRMATION = (
@@ -149,6 +151,89 @@ def _event_report_path(config: dict[str, Any], activity: dict[str, Any]) -> str:
     return f"events/{event_id}/{activity_id}/index.html"
 
 
+def _event_map_feature(
+    stats_path: Path,
+    *,
+    event_id: str,
+    activity_id: str,
+    event_name: str,
+    activity_name: str,
+    href: str,
+) -> dict[str, Any] | None:
+    """Create one coarse map feature from an anonymized report's markers."""
+    try:
+        stats = read_json(stats_path)
+    except (OSError, ValueError) as exc:
+        raise PublicationError(
+            f"could not read anonymized stats for event {event_id!r}, "
+            f"activity {activity_id!r}: {exc}"
+        ) from exc
+    if not _is_json_object(stats) or stats.get("anonymized") is not True:
+        raise PublicationError(
+            f"anonymized stats are required for event {event_id!r}, "
+            f"activity {activity_id!r}"
+        )
+
+    markers_value: object = stats.get("markers")
+    if not isinstance(markers_value, list):
+        raise PublicationError(
+            f"anonymized stats have no marker list for event {event_id!r}, "
+            f"activity {activity_id!r}"
+        )
+    markers = cast(list[object], markers_value)
+
+    coordinates: list[tuple[float, float]] = []
+    for marker in markers:
+        if not _is_json_object(marker):
+            continue
+        latitude = marker.get("lat")
+        longitude = marker.get("lon")
+        if (
+            isinstance(latitude, bool)
+            or not isinstance(latitude, (int, float))
+            or isinstance(longitude, bool)
+            or not isinstance(longitude, (int, float))
+        ):
+            continue
+        try:
+            latitude_value = float(latitude)
+            longitude_value = float(longitude)
+        except OverflowError:
+            continue
+        if (
+            not isfinite(latitude_value)
+            or not isfinite(longitude_value)
+            or not -90 <= latitude_value <= 90
+            or not -180 <= longitude_value <= 180
+        ):
+            continue
+        coordinates.append((latitude_value, longitude_value))
+
+    if not coordinates:
+        return None
+
+    latitude = round(median([point[0] for point in coordinates]), 3)
+    longitude = round(median([point[1] for point in coordinates]), 3)
+    label = (
+        activity_name
+        if activity_name == event_name or activity_name.startswith(f"{event_name} (")
+        else f"{event_name} ({activity_name})"
+    )
+    return {
+        "type": "Feature",
+        "geometry": {
+            "type": "Point",
+            "coordinates": [longitude, latitude],
+        },
+        "properties": {
+            "eventName": event_name,
+            "activityName": activity_name,
+            "label": label,
+            "href": href,
+        },
+    }
+
+
 def publication_allowlist(
     repo_root: Path,
     anonymized_root: Path,
@@ -183,70 +268,79 @@ def publication_allowlist(
 
 def _publication_index(
     repo_root: Path,
+    anonymized_root: Path,
 ) -> str:
-    """Generate the public index from configured real report destinations."""
+    """Render the public landing page from anonymized reports and configs."""
     configs = _published_event_configs(repo_root)
-    event_links: list[tuple[str, str, str]] = []
-    aggregate_links: list[tuple[str, str]] = []
+    event_links: list[dict[str, str]] = []
+    aggregate_links: list[dict[str, str]] = []
+    map_features: list[dict[str, Any]] = []
+    event_dates_by_id: dict[str, date] = {}
 
     for config in configs:
-        event_id = config["id"]
+        event_id = require_safe_path_component(config["id"], "event id")
         event_name = str(config.get("name") or event_id)
+        event_date = date.fromisoformat(config["date"])
+        event_dates_by_id[event_id] = event_date
         for activity in config["activities"]:
-            activity_id = activity["id"]
+            activity_id = require_safe_path_component(activity["id"], "activity id")
             activity_name = str(activity.get("label") or activity_id)
             relative = _event_report_path(config, activity)
-            event_links.append((relative, event_name, activity_name))
+            event_links.append(
+                {
+                    "href": relative,
+                    "event_name": event_name,
+                    "activity_name": activity_name,
+                    "date_iso": event_date.isoformat(),
+                    "date_label": (
+                        f"{event_date:%b} {event_date.day}, {event_date.year}"
+                    ),
+                }
+            )
+            feature = _event_map_feature(
+                anonymized_root / "events" / event_id / activity_id / "stats.json",
+                event_id=event_id,
+                activity_id=activity_id,
+                event_name=event_name,
+                activity_name=activity_name,
+                href=relative,
+            )
+            if feature is not None:
+                map_features.append(feature)
+    event_links.sort(key=lambda report: report["date_iso"], reverse=True)
 
     for aggregate_config in _published_aggregate_configs(repo_root, configs):
         aggregate_id = require_safe_path_component(
             aggregate_config["id"], "aggregate id"
         )
-        aggregate_links.append(
-            (
-                f"aggregates/{aggregate_id}/index.html",
-                aggregate_config["title"],
-            )
+        latest_event_date = max(
+            event_dates_by_id[report["event_id"]]
+            for report in aggregate_config["reports"]
         )
+        aggregate_links.append(
+            {
+                "href": f"aggregates/{aggregate_id}/index.html",
+                "title": aggregate_config["title"],
+                "date_iso": latest_event_date.isoformat(),
+                "date_label": (
+                    f"{latest_event_date:%b} "
+                    f"{latest_event_date.day}, {latest_event_date.year}"
+                ),
+            }
+        )
+    aggregate_links.sort(key=lambda report: report["date_iso"], reverse=True)
 
-    event_items = "\n".join(
-        "        "
-        f'<li><a href="{html.escape(relative, quote=True)}">'
-        f"{html.escape(event_name)}"
-        f"{' — ' + html.escape(activity_name) if activity_name else ''}"
-        "</a></li>"
-        for relative, event_name, activity_name in event_links
-    )
-    aggregate_items = "\n".join(
-        "        "
-        f'<li><a href="{html.escape(relative, quote=True)}">'
-        f"{html.escape(title)}"
-        "</a></li>"
-        for relative, title in aggregate_links
-    )
-
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="en">\n'
-        "<head>\n"
-        '  <meta charset="UTF-8">\n'
-        '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
-        "  <title>Mapping Momentum Reports</title>\n"
-        "</head>\n"
-        "<body>\n"
-        "  <main>\n"
-        "    <h1>Mapping Momentum Reports</h1>\n"
-        "    <h2>Event reports</h2>\n"
-        "    <ul>\n"
-        f"{event_items}\n"
-        "    </ul>\n"
-        "    <h2>Aggregate reports</h2>\n"
-        "    <ul>\n"
-        f"{aggregate_items}\n"
-        "    </ul>\n"
-        "  </main>\n"
-        "</body>\n"
-        "</html>\n"
+    return html_report._render_template(
+        "main_index.html",
+        template_dir=None,
+        page_title="Mapping Momentum | Public report library",
+        app_version=project_version(repo_root),
+        event_links=event_links,
+        aggregate_links=aggregate_links,
+        event_map_data={
+            "type": "FeatureCollection",
+            "features": map_features,
+        },
     )
 
 
@@ -406,7 +500,7 @@ def prepare_publication(
         _generate_golden_sample(repo_root, staging_dir)
         write_text(
             staging_dir / "index.html",
-            _publication_index(repo_root),
+            _publication_index(repo_root, anonymized_root),
         )
         write_text(staging_dir / ".nojekyll", "")
 
