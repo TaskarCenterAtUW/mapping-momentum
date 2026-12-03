@@ -3,43 +3,3237 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mapping Momentum Reports</title>
+  <meta name="description" content="An anonymized public library of Mapping Momentum event and aggregate reports.">
+  <title>Mapping Momentum | Public report library</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" crossorigin="anonymous">
+  <script>/** @format */
+
+(function () {
+  var root = document.documentElement;
+  var validModes = ["light", "dark", "auto"];
+  var mode = "auto";
+
+  try {
+    var storedMode = window.localStorage.getItem("mapping-momentum-theme-mode");
+    if (validModes.indexOf(storedMode) !== -1) {
+      mode = storedMode;
+    } else {
+      var legacyTheme = window.localStorage.getItem("mapping-momentum-theme");
+      if (legacyTheme === "light" || legacyTheme === "dark") {
+        mode = legacyTheme;
+      }
+    }
+  } catch (error) {
+    console.warn(
+      "Theme preference could not be loaded; using system preference.",
+      error
+    );
+  }
+
+  var prefersDark =
+    window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var theme = mode === "auto" ? (prefersDark ? "dark" : "light") : mode;
+
+  root.dataset.themeMode = mode;
+  root.dataset.theme = theme;
+  root.dataset.bsTheme = theme;
+})();</script>
+  <style>
+    /**
+ * Shared report shell inspired by the Quest Definition Creator.
+ *
+ * @format
+ */
+
+:root {
+  color-scheme: light;
+  --mm-font-family:
+    "Open Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --mm-content-width: 1820px;
+  --mm-panel-padding: 0.9rem;
+  --mm-panel-background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mm-surface) 96%, transparent),
+    color-mix(in srgb, var(--mm-surface-muted) 72%, transparent)
+  );
+  --mm-bg: #f5f1fb;
+  --mm-canvas-alt: #ede5fa;
+  --mm-surface: rgba(255, 255, 255, 0.94);
+  --mm-surface-strong: #ffffff;
+  --mm-surface-muted: #f8f3ff;
+  --mm-text: #20142f;
+  --mm-muted: #645778;
+  --mm-muted-strong: #837798;
+  --mm-border: rgba(88, 35, 173, 0.16);
+  --mm-primary: #5f22c9;
+  --mm-primary-rgb: 95, 34, 201;
+  --mm-primary-950: #250043;
+  --mm-primary-900: #33006f;
+  --mm-primary-800: #4d1497;
+  --mm-primary-700: #6730b7;
+  --mm-primary-600: #8451d9;
+  --mm-primary-500: #a275ef;
+  --mm-primary-soft: #f1e9ff;
+  --mm-primary-soft-rgb: 241, 233, 255;
+  --mm-link: #5120aa;
+  --mm-link-hover: #35146f;
+  --mm-accent: var(--mm-primary);
+  --mm-accent-contrast: #ffffff;
+  --mm-accent-soft: var(--mm-primary-soft);
+  --mm-contributor-highlight: #007f73;
+  --mm-brand-gold: var(--mm-border);
+  --mm-panel-shadow:
+    0 22px 48px rgba(47, 16, 103, 0.12), 0 3px 12px rgba(29, 16, 58, 0.05);
+  --mm-soft-shadow: 0 18px 36px rgba(62, 22, 132, 0.1);
+  --mm-radius-sm: 0.35rem;
+  --mm-radius-md: 0.5rem;
+  --mm-radius-lg: 0.65rem;
+  --mm-radius-xl: 0.8rem;
+  --mm-radius-pill: 999px;
+  --mm-nav-control-width: 11.05rem;
+  --mm-nav-control-height: 2.05rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mm-bg: #120b1c;
+  --mm-canvas-alt: #1c1229;
+  --mm-surface: rgba(25, 17, 38, 0.94);
+  --mm-surface-strong: #1b112a;
+  --mm-surface-muted: #241538;
+  --mm-text: #f5efff;
+  --mm-muted: #cdbfe7;
+  --mm-muted-strong: #ab9bc6;
+  --mm-border: rgba(192, 165, 255, 0.18);
+  --mm-primary: #bb95ff;
+  --mm-primary-rgb: 187, 149, 255;
+  --mm-primary-950: #12091d;
+  --mm-primary-900: #201033;
+  --mm-primary-800: #5a2db7;
+  --mm-primary-700: #7c4fdd;
+  --mm-primary-600: #9a74f2;
+  --mm-primary-500: #c7a7ff;
+  --mm-primary-soft: #2a1841;
+  --mm-primary-soft-rgb: 42, 24, 65;
+  --mm-link: #d8c1ff;
+  --mm-link-hover: #ecdcff;
+  --mm-accent: var(--mm-primary);
+  --mm-accent-contrast: #12091d;
+  --mm-accent-soft: var(--mm-primary-soft);
+  --mm-contributor-highlight: #4dd7c8;
+  --mm-brand-gold: var(--mm-border);
+  --mm-panel-shadow:
+    0 24px 54px rgba(5, 3, 10, 0.46), 0 3px 12px rgba(0, 0, 0, 0.2);
+  --mm-soft-shadow: 0 18px 40px rgba(7, 4, 14, 0.46);
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--mm-text);
+  background-color: var(--mm-bg);
+  background-image:
+    radial-gradient(
+      48rem 30rem at -10% -10%,
+      rgba(var(--mm-primary-rgb), 0.16),
+      transparent 60%
+    ),
+    radial-gradient(
+      38rem 26rem at 105% 0%,
+      rgba(var(--mm-primary-rgb), 0.12),
+      transparent 58%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--mm-canvas-alt) 68%, transparent),
+      transparent 22rem
+    ),
+    linear-gradient(
+      180deg,
+      var(--mm-bg),
+      color-mix(in srgb, var(--mm-bg) 92%, #09060f)
+    );
+  background-attachment: fixed;
+  font-family: var(--mm-font-family);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+::selection {
+  color: var(--mm-text);
+  background: rgba(var(--mm-primary-rgb), 0.2);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+a {
+  color: var(--mm-link);
+  text-decoration-color: rgba(var(--mm-primary-rgb), 0.32);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--mm-link-hover);
+  text-decoration-color: currentColor;
+}
+
+.skip-link {
+  top: -3rem;
+  left: 0.75rem;
+  z-index: 1100;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--mm-primary-900);
+  color: #ffffff;
+  box-shadow: var(--mm-panel-shadow);
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+.report-navbar {
+  position: relative;
+  padding-block: 0.25rem;
+  color: #ffffff;
+  background: linear-gradient(
+    120deg,
+    var(--mm-primary-950) 0%,
+    var(--mm-primary-900) 34%,
+    color-mix(in srgb, var(--mm-primary-700) 88%, #ffffff 12%) 100%
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px rgba(22, 10, 44, 0.28);
+}
+
+.report-navbar::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  content: "";
+}
+
+.report-navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(100%, var(--mm-content-width));
+  min-height: 4rem;
+  margin: 0 auto;
+  padding: 0.25rem 1rem;
+}
+
+.report-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.report-brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--mm-radius-lg);
+  background: linear-gradient(180deg, #ffffff, #efe7ff);
+  color: #5f22c9;
+  box-shadow:
+    0 12px 24px rgba(23, 10, 49, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.report-brand-mark svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: currentColor;
+}
+
+.report-brand-copy {
+  min-width: 0;
+}
+
+.report-brand-title,
+.report-brand-subtitle {
+  display: block;
+}
+
+.report-brand-title {
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.report-brand-subtitle {
+  margin-top: 0.12rem;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 0.76rem;
+}
+
+.report-nav-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.report-theme-group {
+  display: inline-flex;
+  width: var(--mm-nav-control-width);
+  height: var(--mm-nav-control-height);
+  padding: 0.12rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--mm-radius-sm);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.report-export-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: fit-content;
+  height: var(--mm-nav-control-height);
+  padding: 0 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--mm-radius-sm);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease;
+}
+
+.report-export-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.report-export-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.report-export-icon {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.report-theme-button {
+  min-width: 3.4rem;
+  height: 100%;
+  padding: 0 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--mm-radius-sm);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease;
+}
+
+.report-theme-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.report-theme-button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(22, 9, 42, 0.18);
+}
+
+.report-theme-button:not(:first-child) {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.report-theme-button:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.report-theme-button:focus-visible,
+.report-navbar a:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.report-breadcrumb-bar {
+  border-bottom: 1px solid var(--mm-border);
+  background: color-mix(in srgb, var(--mm-surface-muted) 84%, transparent);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(16px);
+}
+
+.report-breadcrumb-inner {
+  width: min(100%, var(--mm-content-width));
+  margin: 0 auto;
+  padding: 0.48rem 1.5rem;
+}
+
+.report-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  color: var(--mm-muted-strong);
+  font-size: 0.78rem;
+  list-style: none;
+}
+
+.report-breadcrumbs li + li::before {
+  margin-right: 0.5rem;
+  color: rgba(var(--mm-primary-rgb), 0.52);
+  content: "/";
+}
+
+.report-breadcrumbs [aria-current="page"] {
+  color: var(--mm-text);
+  font-weight: 600;
+}
+
+.report-main {
+  width: min(100%, var(--mm-content-width));
+  max-width: none;
+  margin: 0 auto;
+  padding: 1.25rem 0.75rem 1.5rem;
+}
+
+.report-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  padding: var(--mm-panel-padding);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mm-primary-soft) 62%, var(--mm-surface) 38%),
+    var(--mm-surface)
+  );
+  box-shadow: var(--mm-panel-shadow);
+}
+
+.report-hero::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  border-radius: calc(var(--mm-radius-xl) - 1px) calc(var(--mm-radius-xl) - 1px)
+    0 0;
+  background: linear-gradient(
+    90deg,
+    var(--mm-primary-700),
+    var(--mm-primary-500)
+  );
+  content: "";
+}
+
+.report-hero-copy {
+  min-width: 0;
+}
+
+.report-eyebrow {
+  margin: 0 0 0.28rem;
+  color: var(--mm-primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.report-hero h1 {
+  margin: 0;
+  color: var(--mm-text);
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.report-subtitle {
+  margin: 0.35rem 0 0;
+  color: var(--mm-muted);
+  font-size: 0.92rem;
+}
+
+.report-description {
+  max-width: 76rem;
+  margin: 0.65rem 0 0;
+  color: var(--mm-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.report-hero-meta {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.report-pill,
+.card-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid rgba(var(--mm-primary-rgb), 0.2);
+  border-radius: var(--mm-radius-pill);
+  background: color-mix(in srgb, var(--mm-primary-soft) 88%, transparent);
+  color: var(--mm-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.metric-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 6rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.32rem;
+  overflow: hidden;
+  padding: var(--mm-panel-padding);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: var(--mm-panel-background);
+  box-shadow: var(--mm-panel-shadow);
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.metric-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: 0 var(--mm-radius-pill) var(--mm-radius-pill) 0;
+  background: linear-gradient(
+    180deg,
+    var(--mm-primary),
+    rgba(var(--mm-primary-rgb), 0.2)
+  );
+  content: "";
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--mm-primary-rgb), 0.28);
+  box-shadow: var(--mm-soft-shadow);
+}
+
+.metric-card:hover,
+.metric-card:focus-visible {
+  color: var(--mm-text);
+}
+
+.metric-card:focus-visible {
+  outline: 3px solid var(--mm-primary);
+  outline-offset: 3px;
+}
+
+.metric-card:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+.report-main h2[id],
+.report-main h3[id] {
+  scroll-margin-top: 1.25rem;
+}
+
+.report-main h2[id]:focus-visible,
+.report-main h3[id]:focus-visible {
+  outline: 2px solid var(--mm-primary);
+  outline-offset: 0.25rem;
+  border-radius: var(--mm-radius-sm);
+}
+
+.metric-value {
+  display: block;
+  color: var(--mm-text);
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.metric-label {
+  color: var(--mm-muted);
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+  align-items: start;
+}
+
+.section-card,
+.card,
+.media-section,
+.questions-section {
+  min-width: 0;
+  margin-bottom: 0.9rem;
+  padding: var(--mm-panel-padding);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: var(--mm-panel-background);
+  box-shadow: var(--mm-panel-shadow);
+  backdrop-filter: blur(16px);
+}
+
+.section-heading,
+.card-header,
+.questions-section .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+
+.section-heading h2,
+.card-header h3,
+.questions-section .section-header h3,
+.media-section h2 {
+  margin: 0;
+  color: var(--mm-text);
+  font-size: 0.98rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+.section-heading h2::before,
+.card-header h3::before,
+.questions-section .section-header h3::before,
+.media-section h2::before {
+  display: inline-block;
+  width: 0.35rem;
+  height: 0.95rem;
+  margin-right: 0.55rem;
+  border-radius: var(--mm-radius-pill);
+  background: var(--mm-primary);
+  vertical-align: -0.12rem;
+  content: "";
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+  align-items: start;
+}
+
+.cards-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cards-column > .card:last-child {
+  margin-bottom: 0;
+}
+
+.map-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 450px;
+  min-height: 280px;
+  max-height: 80vh;
+  margin-bottom: 0.9rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: var(--mm-surface-muted);
+  box-shadow: var(--mm-soft-shadow);
+}
+
+.activity-map-layout {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
+  align-items: stretch;
+  margin-bottom: 0.9rem;
+}
+
+.activity-map-layout > .map-wrapper {
+  grid-column: span 3;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.activity-map-layout > .location-photo-card {
+  grid-column: span 2;
+  margin-bottom: 0;
+}
+
+.location-photo-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 450px;
+  min-height: 280px;
+  max-height: 80vh;
+  overflow: hidden;
+}
+
+.location-photo-card .card-header {
+  flex: 0 0 auto;
+  margin-bottom: 0.4rem;
+}
+
+.location-photo-description {
+  flex: 0 0 auto;
+  margin-bottom: 0.65rem;
+  color: var(--mm-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.location-photo-empty {
+  color: var(--mm-muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+
+.location-photo-empty[hidden],
+.location-photo-grid[hidden] {
+  display: none;
+}
+
+.location-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 0.65rem;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 0.2rem;
+  list-style: none;
+}
+
+.location-photo-item {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--mm-radius-md);
+}
+
+.location-photo-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: var(--mm-surface-muted);
+  cursor: pointer;
+}
+
+.location-photo-trigger:focus-visible,
+.location-photo-provider:focus-visible,
+.location-photo-locate:focus-visible {
+  outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.location-photo-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.location-photo-unavailable {
+  display: grid;
+  height: 100%;
+  min-height: 4.5rem;
+  place-items: center;
+  padding: 0.4rem;
+  color: var(--mm-muted);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.location-photo-image[hidden],
+.location-photo-unavailable[hidden] {
+  display: none;
+}
+
+.location-photo-marker,
+.location-photo-provider {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  max-width: calc(100% - 2.2rem);
+  font-size: 0.625rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px var(--mm-surface-strong);
+}
+
+.location-photo-marker {
+  top: 0.35rem;
+  left: 0.35rem;
+  color: var(--mm-text);
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.76);
+}
+
+.location-photo-provider {
+  bottom: 0.35rem;
+  right: 0.35rem;
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 0.2rem;
+  color: var(--mm-text);
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+.location-photo-locate {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0.2rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-pill);
+  color: var(--mm-text);
+  background: color-mix(in srgb, var(--mm-surface-strong) 82%, transparent);
+  box-shadow: 0 2px 8px rgba(var(--mm-primary-rgb), 0.16);
+  cursor: pointer;
+}
+
+.location-photo-locate svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
+.location-photo-locate:hover:not(:disabled) {
+  background: var(--mm-primary-soft);
+}
+
+.location-photo-locate:focus-visible {
+  outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.location-photo-locate:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+#map {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.map-wrapper.map-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  resize: none;
+  border-radius: 0;
+}
+
+.map-wrapper.map-expanded #map {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.map-attribution {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.2rem;
+  z-index: 4;
+  max-width: calc(100% - 0.8rem);
+  color: var(--mm-muted);
+  font-size: 0.625rem;
+  line-height: 1.25;
+  text-align: right;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px var(--mm-surface-strong);
+}
+
+.map-attribution a {
+  color: var(--mm-text);
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+.map-wrapper .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: var(--mm-surface-strong);
+  box-shadow: var(--mm-soft-shadow);
+}
+
+.map-wrapper .maplibregl-ctrl-group button {
+  background-color: transparent;
+}
+
+.map-wrapper .maplibregl-ctrl-group button + button {
+  border-top-color: var(--mm-border);
+}
+
+.map-wrapper .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--mm-primary-soft) 80%, transparent);
+}
+
+.map-wrapper .maplibregl-ctrl-group button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--mm-primary);
+}
+
+:root[data-theme="dark"]
+  .map-wrapper
+  .maplibregl-ctrl-group
+  .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+.map-legend {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 0.65rem;
+  z-index: 4;
+  max-width: calc(100% - 1.3rem);
+}
+
+.map-legend > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 2.2rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: color-mix(in srgb, var(--mm-surface-strong) 94%, transparent);
+  box-shadow: 0 6px 16px rgba(24, 13, 43, 0.14);
+  color: var(--mm-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.map-legend > summary::-webkit-details-marker {
+  display: none;
+}
+
+.map-legend > summary::after {
+  color: var(--mm-primary);
+  content: "+";
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.map-legend[open] > summary::after {
+  content: "−";
+}
+
+.map-legend > summary:focus-visible,
+.map-legend-items:focus-visible {
+  outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.map-legend-items {
+  position: absolute;
+  bottom: calc(100% + 0.35rem);
+  left: 0;
+  display: grid;
+  gap: 0.3rem;
+  width: max-content;
+  min-width: 10rem;
+  max-width: min(16rem, calc(100vw - 2rem));
+  max-height: min(45vh, 18rem);
+  overflow: auto;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: color-mix(in srgb, var(--mm-surface-strong) 96%, transparent);
+  box-shadow: var(--mm-panel-shadow);
+  color: var(--mm-text);
+  list-style: none;
+  backdrop-filter: blur(14px);
+}
+
+.map-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.4rem;
+  overflow-wrap: anywhere;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+}
+
+.map-legend-swatch {
+  display: block;
+  flex: 0 0 0.9rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  overflow: visible;
+}
+
+.map-legend-empty {
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+}
+
+#map-style,
+#btn-expand {
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-md);
+  background: var(--mm-surface-strong);
+  color: var(--mm-text);
+  box-shadow: 0 6px 16px rgba(24, 13, 43, 0.14);
+}
+
+#map-style {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 2;
+  width: 9.5rem;
+  max-width: calc(100% - 5rem);
+  height: 2.2rem;
+  padding: 0 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#btn-expand {
+  position: absolute;
+  top: 0.65rem;
+  right: 10.55rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  cursor: pointer;
+}
+
+#btn-expand svg {
+  fill: currentColor;
+}
+
+#map-style:focus-visible,
+#btn-expand:focus-visible,
+.mm-popup-nav:focus-visible,
+.mm-popup-view-btn:focus-visible,
+.mm-popup-photo-btn:focus-visible,
+.showcase-btn:focus-visible,
+.q-gallery-btn:focus-visible,
+.modal-btn:focus-visible {
+  outline: 3px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.breakdown-table,
+.question-table,
+.choices-table,
+.contributor-table {
+  color: var(--mm-text);
+}
+
+.breakdown-table th,
+.question-table th,
+.choices-table th,
+.contributor-table th {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--mm-border);
+  background: color-mix(in srgb, var(--mm-primary-soft) 62%, var(--mm-surface));
+  color: var(--mm-muted);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.breakdown-table td,
+.question-table td,
+.choices-table td,
+.contributor-table td {
+  border-bottom: 1px solid color-mix(in srgb, var(--mm-border) 72%, transparent);
+}
+
+.breakdown-table tbody tr:hover td,
+.question-table tbody tr:hover td,
+.contributor-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--mm-primary-soft) 42%, transparent);
+}
+
+[data-contributor-table] tbody tr {
+  cursor: pointer;
+}
+
+[data-contributor-table] tbody tr:focus-within td {
+  background: color-mix(in srgb, var(--mm-primary-soft) 42%, transparent);
+}
+
+.contributor-map-button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mm-link);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  cursor: pointer;
+}
+
+.contributor-map-button:hover {
+  text-decoration-color: currentColor;
+}
+
+.contributor-map-button:focus-visible {
+  border-radius: var(--mm-radius-sm);
+  outline: 2px solid rgba(var(--mm-primary-rgb), 0.55);
+  outline-offset: 2px;
+}
+
+.bar-track {
+  border-radius: var(--mm-radius-pill);
+}
+
+.card-count {
+  min-height: 1.55rem;
+  padding: 0.16rem 0.58rem;
+  font-size: 0.72rem;
+}
+
+.no-data,
+.report-note,
+.event-meta,
+.event-breakdown,
+.cat-total,
+.q-count {
+  color: var(--mm-muted);
+}
+
+.event-item,
+.mix-item {
+  border-color: var(--mm-border);
+}
+
+.event-total,
+.mix-count {
+  color: var(--mm-primary);
+}
+
+.event-item,
+.mix-item,
+.contributor-table tr,
+.breakdown-table tr {
+  transition: background-color 0.16s ease;
+}
+
+.cat-summary,
+.q-summary {
+  border-radius: var(--mm-radius-md);
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.cat-summary:hover,
+.q-summary:hover,
+.cat-details[open] > .cat-summary,
+.q-details[open] > .q-summary {
+  background: color-mix(in srgb, var(--mm-primary-soft) 62%, transparent);
+  color: var(--mm-primary);
+}
+
+.cat-details,
+.q-details {
+  border-color: var(--mm-border);
+}
+
+.question-table .choice-row td {
+  background: color-mix(in srgb, var(--mm-surface-muted) 72%, transparent);
+}
+
+.showcase-list {
+  padding: 0.55rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  background: var(--mm-panel-background);
+  box-shadow: var(--mm-panel-shadow);
+}
+
+.showcase-btn,
+.showcase-img,
+.picture-list img,
+.slideshow-list img,
+.q-gallery-btn,
+.mm-popup-nav,
+.mm-popup-view-btn,
+.mm-popup-photo-btn,
+.video-player,
+.video-frame {
+  border-radius: var(--mm-radius-md);
+}
+
+#photo-modal {
+  border-radius: var(--mm-radius-xl);
+}
+
+#modal-img {
+  border-radius: var(--mm-radius-md);
+}
+
+.cat-summary:focus-visible,
+.q-summary:focus-visible,
+.modal-image-link:focus-visible {
+  border-radius: var(--mm-radius-sm);
+}
+
+.modal-btn {
+  border-radius: var(--mm-radius-md);
+}
+
+.report-main .media-section h2 {
+  margin-bottom: 0.85rem;
+}
+
+.quote-list blockquote {
+  padding: 0.35rem 0 0.35rem 0.9rem;
+  border-left: 3px solid var(--mm-primary);
+}
+
+.maplibregl-popup-content {
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-lg);
+  background: var(--mm-surface-strong);
+  box-shadow: var(--mm-panel-shadow);
+  color: var(--mm-text);
+}
+
+.maplibregl-popup-close-button {
+  position: absolute;
+  top: 0.375rem;
+  right: 1.25rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.25rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-sm);
+  background: var(--mm-surface-muted);
+  color: var(--mm-text);
+  font: 600 1rem/1 var(--mm-font-family);
+}
+
+.maplibregl-popup-close-button:hover {
+  background: var(--mm-accent-soft);
+}
+
+.maplibregl-popup-close-button:focus-visible {
+  outline: 2px solid var(--mm-accent);
+  outline-offset: 2px;
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--mm-surface-strong);
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--mm-surface-strong);
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--mm-surface-strong);
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--mm-surface-strong);
+}
+
+.report-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  width: 100%;
+  padding: 0.35rem 1rem;
+  color: var(--mm-muted-strong);
+  font-size: 0.78rem;
+  background: color-mix(in srgb, var(--mm-surface) 80%, transparent);
+  border-top: 1px solid var(--mm-border);
+}
+
+.report-footer a {
+  color: var(--mm-muted-strong);
+  text-decoration-color: rgba(var(--mm-primary-rgb), 0.3);
+}
+
+.report-footer a:hover {
+  color: var(--mm-text);
+}
+
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .report-main {
+    padding: 1rem 0.75rem 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .report-navbar-inner {
+    flex-wrap: wrap;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .report-brand {
+    flex: 1 1 12rem;
+  }
+
+  .report-nav-actions {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+
+  .report-breadcrumb-inner {
+    padding: 0.45rem 0.85rem;
+  }
+
+  .report-main {
+    padding: 1rem 0.75rem 1.5rem;
+  }
+
+  .report-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: var(--mm-panel-padding);
+  }
+
+  .report-hero-meta {
+    justify-content: flex-start;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .metric-card {
+    min-height: 5.2rem;
+    padding: var(--mm-panel-padding);
+  }
+
+  .section-card,
+  .card,
+  .media-section,
+  .questions-section {
+    padding: var(--mm-panel-padding);
+  }
+
+  .content-grid,
+  .cards-grid {
+    gap: 0.65rem;
+  }
+
+  #map-style {
+    right: 0.5rem;
+    width: 8.5rem;
+  }
+
+  #btn-expand {
+    right: 9.5rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  :root {
+    --mm-panel-padding: 0.75rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .activity-map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .activity-map-layout > .map-wrapper,
+  .activity-map-layout > .location-photo-card {
+    grid-column: 1 / -1;
+  }
+
+  .location-photo-card {
+    height: min(450px, 70vh);
+    min-height: 260px;
+  }
+
+  .location-photo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-brand-subtitle {
+    max-width: 17rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .map-wrapper,
+  .location-photo-card {
+    height: 380px;
+    min-height: 280px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    .landing-page {
+      --mm-content-width: 1280px;
+    }
+
+    .landing-page .skip-link {
+      position: absolute;
+    }
+
+    .landing-page .skip-link:not(:focus) {
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+
+    .landing-feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      align-items: stretch;
+    }
+
+    .landing-hero {
+      overflow: hidden;
+      padding: clamp(1.5rem, 4vw, 3.25rem);
+      border: 1px solid var(--mm-border);
+      border-radius: var(--mm-radius-xl);
+      background:
+        radial-gradient(
+          circle at 88% 18%,
+          color-mix(in srgb, var(--mm-primary) 22%, transparent),
+          transparent 17rem
+        ),
+        linear-gradient(
+          135deg,
+          var(--mm-surface-strong),
+          color-mix(in srgb, var(--mm-primary-soft) 74%, var(--mm-surface))
+        );
+      box-shadow: var(--mm-panel-shadow);
+    }
+
+    .landing-hero-copy {
+      max-width: 44rem;
+    }
+
+    .landing-hero h1 {
+      margin: 0;
+      color: var(--mm-text);
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      font-weight: 760;
+      letter-spacing: -0.055em;
+      line-height: 1.02;
+    }
+
+    .landing-lede {
+      max-width: 39rem;
+      margin-top: 1.1rem;
+      color: var(--mm-muted);
+      font-size: clamp(1rem, 1.5vw, 1.15rem);
+    }
+
+    .landing-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.8rem 1.1rem;
+      margin-top: 1.7rem;
+    }
+
+    .landing-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      min-height: 2.8rem;
+      padding: 0.7rem 1rem;
+      border: 1px solid var(--mm-primary);
+      border-radius: var(--mm-radius-md);
+      background: var(--mm-primary);
+      color: var(--mm-accent-contrast);
+      box-shadow: 0 10px 24px rgba(var(--mm-primary-rgb), 0.22);
+      font-weight: 700;
+      text-decoration: none;
+      transition:
+        box-shadow 0.16s ease,
+        filter 0.16s ease;
+    }
+
+    .landing-button:hover {
+      color: var(--mm-accent-contrast);
+      filter: brightness(1.06);
+    }
+
+    .landing-button:focus-visible,
+    .landing-report-scroll:focus-visible,
+    .landing-report-link:focus-visible {
+      outline: 3px solid var(--mm-primary);
+      outline-offset: 2px;
+    }
+
+    .landing-arrow {
+      width: 1.1rem;
+      height: 1.1rem;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.8;
+    }
+
+    .landing-sharing,
+    .landing-section {
+      margin-top: 2rem;
+    }
+
+    .landing-sharing,
+    .landing-map-card,
+    .landing-report-card {
+      --mm-panel-padding: clamp(1.2rem, 3vw, 2rem);
+      margin-bottom: 0;
+    }
+
+    .landing-report-layout {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      align-items: stretch;
+      margin-top: 0.9rem;
+    }
+
+    .landing-report-layout > .landing-section {
+      margin-top: 0;
+    }
+
+    #event-map {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .landing-map-status,
+    .landing-map-empty {
+      margin: 0.75rem 0 0;
+      color: var(--mm-muted);
+      font-size: 0.88rem;
+    }
+
+    .landing-map-empty {
+      padding: 1.25rem;
+      border: 1px dashed var(--mm-border);
+      border-radius: var(--mm-radius-lg);
+      background: var(--mm-panel-background);
+    }
+
+    .landing-map-popup {
+      display: grid;
+      gap: 0.45rem;
+    }
+
+    .landing-map-popup a {
+      color: var(--mm-link);
+      font-weight: 700;
+    }
+
+    .landing-map-marker {
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--mm-text);
+      cursor: pointer;
+      font: inherit;
+      text-decoration: none;
+    }
+
+    .landing-map-marker:focus-visible {
+      outline: 3px solid var(--mm-primary);
+      outline-offset: 3px;
+    }
+
+    .landing-map-marker-label {
+      display: none;
+      max-width: 15rem;
+      margin-bottom: 0.2rem;
+      padding: 0.12rem 0.4rem;
+      overflow: hidden;
+      pointer-events: none;
+      border: 1px solid var(--mm-border);
+      border-radius: var(--mm-radius-sm);
+      background: var(--mm-surface-strong);
+      box-shadow: var(--mm-soft-shadow);
+      color: var(--mm-text);
+      font-size: 0.68rem;
+      font-weight: 750;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .landing-map-marker:hover .landing-map-marker-label,
+    .landing-map-marker:focus-visible .landing-map-marker-label {
+      display: block;
+    }
+
+    .landing-map-marker-dot {
+      width: 0.9rem;
+      height: 0.9rem;
+      border: 2px solid var(--mm-surface-strong);
+      border-radius: 50%;
+      background: var(--mm-primary);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.42);
+    }
+
+    .landing-map-marker--multiple {
+      min-width: 1.7rem;
+      min-height: 1.7rem;
+      padding: 0.12rem;
+      border: 2px solid var(--mm-surface-strong);
+      border-radius: 50%;
+      background: var(--mm-primary);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.42);
+      color: var(--mm-accent-contrast);
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .landing-sharing {
+      margin-top: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .landing-sharing h2,
+    .landing-section h2 {
+      margin: 0;
+      color: var(--mm-text);
+      font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .landing-section h2 {
+      margin-top: 0.35rem;
+    }
+
+    .landing-sharing-intro > p:last-child,
+    .landing-section-intro {
+      margin: 0.65rem 0 0;
+      color: var(--mm-muted);
+    }
+
+    .landing-sharing-grid {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .landing-sharing-card {
+      --mm-panel-padding: 1rem 1.1rem;
+      margin-bottom: 0;
+      border-radius: var(--mm-radius-md);
+      background: var(--mm-surface);
+      box-shadow: none;
+    }
+
+    .landing-sharing-card h3 {
+      margin: 0.3rem 0 0;
+      color: var(--mm-text);
+      font-size: 1rem;
+    }
+
+    .landing-sharing-card p:not(.report-eyebrow) {
+      margin: 0.3rem 0 0;
+      color: var(--mm-muted);
+      font-size: 0.9rem;
+    }
+
+    .landing-section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .landing-section-heading > div {
+      max-width: 44rem;
+    }
+
+    .landing-report-groups {
+      display: grid;
+    }
+
+    .landing-report-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .landing-report-scroll--events {
+      max-height: 22rem;
+    }
+
+    .landing-report-scroll--aggregates {
+      max-height: 12rem;
+    }
+
+    .landing-report-group + .landing-report-group {
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--mm-border);
+    }
+
+    .landing-report-group-heading {
+      margin: 0 0 0.35rem;
+      color: var(--mm-primary);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .landing-report-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .landing-report-list li + li {
+      border-top: 1px solid var(--mm-border);
+    }
+
+    .landing-report-link {
+      display: flex;
+      min-height: 2.8rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      padding: 0.45rem 0.35rem;
+      border-radius: var(--mm-radius-sm);
+      color: var(--mm-text);
+      text-decoration: none;
+    }
+
+    .landing-report-link:hover {
+      background: var(--mm-surface);
+      color: var(--mm-link);
+    }
+
+    .landing-report-copy {
+      min-width: 0;
+    }
+
+    .landing-report-name {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .landing-report-subtitle {
+      display: block;
+      margin-top: 0.15rem;
+      color: var(--mm-muted);
+      font-size: 0.75rem;
+    }
+
+    .landing-report-meta {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: flex-end;
+      flex-direction: column;
+      gap: 0.05rem;
+      color: var(--mm-muted);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    .landing-report-meta time {
+      font-weight: 650;
+    }
+
+    .landing-report-meta-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .landing-report-link:focus-visible {
+      position: relative;
+      z-index: 1;
+    }
+
+    .landing-report-scroll:focus-visible {
+      border-radius: var(--mm-radius-sm);
+    }
+
+    .landing-report-empty {
+      margin: 0;
+      color: var(--mm-muted);
+    }
+
+    .landing-report-link {
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    @media (max-width: 1100px) {
+      .landing-feature-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .landing-report-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .landing-sharing {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .landing-hero {
+        padding: 1.35rem;
+      }
+
+      .landing-hero-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .landing-button {
+        justify-content: flex-start;
+      }
+
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .landing-report-link {
+        transition: none;
+      }
+    }
+  </style>
 </head>
-<body>
-  <main>
-    <h1>Mapping Momentum Reports</h1>
-    <h2>Event reports</h2>
-    <ul>
-        <li><a href="events/2025-08-16-sdf-2025/index.html">Seattle Design Festival 2025 — Seattle Design Festival 2025</a></li>
-        <li><a href="events/2026-01-20-nda-vancouver/index.html">NDA Vancouver Walk/Roll — NDA Vancouver Walk/Roll</a></li>
-        <li><a href="events/2026-01-29-nda-pierce-county/index.html">NDA Pierce County Walk/Roll — NDA Pierce County Walk/Roll</a></li>
-        <li><a href="events/2026-01-29-nda-spanaway/index.html">NDA Spanaway Walk/Roll — NDA Spanaway Walk/Roll</a></li>
-        <li><a href="events/2026-02-23-nda-sedro-woolley/index.html">NDA Sedro-Woolley Walk/Roll — NDA Sedro-Woolley Walk/Roll</a></li>
-        <li><a href="events/2026-03-03-sclio-goldendale/index.html">SCLIO Goldendale — SCLIO Goldendale</a></li>
-        <li><a href="events/2026-03-26-nda-everett/index.html">NDA Everett Walk/Roll — NDA Everett Walk/Roll</a></li>
-        <li><a href="events/2026-05-15-gaad-2026-bremerton/index.html">GAAD 2026 Bremerton — GAAD 2026 Bremerton</a></li>
-        <li><a href="events/2026-05-15-gaad-2026-seattle/index.html">GAAD 2026 Seattle — GAAD 2026 Seattle</a></li>
-        <li><a href="events/2026-05-15-gaad-2026-tacoma/index.html">GAAD 2026 Tacoma — GAAD 2026 Tacoma</a></li>
-        <li><a href="events/2026-05-19-ctanw-leavenworth/index.html">CTANW Leavenworth Walk/Roll — CTANW Leavenworth Walk/Roll</a></li>
-        <li><a href="events/2026-06-10-kcm-access-pathways/index.html">KCM Access Pathways — KCM Access Pathways</a></li>
-        <li><a href="events/2026-06-10-kcm-transit-route-facilities/index.html">KCM Transit Route Facilities — KCM Transit Route Facilities</a></li>
-        <li><a href="events/2026-06-10-kcm-walk-audit/index.html">KCM Walk Audit — KCM Walk Audit</a></li>
-        <li><a href="events/2026-10-02-mr-marymoor-village/index.html">Move Redmond: Marymoor Village Walk &amp; Talk — Move Redmond: Marymoor Village Walk &amp; Talk</a></li>
-        <li><a href="events/2026-10-08-mr-downtown-redmond/index.html">Move Redmond: Downtown Redmond Walk &amp; Talk — Move Redmond: Downtown Redmond Walk &amp; Talk</a></li>
-        <li><a href="events/2026-10-15-otp-snohomish-wa/index.html">OTP Snohomish, WA — OTP Snohomish, WA</a></li>
-        <li><a href="events/2026-10-18-srts-john-stanford-intl/index.html">SRTS: John Stanford Int&#x27;l — SRTS: John Stanford Int&#x27;l (1)</a></li>
-        <li><a href="events/2026-11-01-srts-john-stanford-intl/index.html">SRTS: John Stanford Int&#x27;l (2) — SRTS: John Stanford Int&#x27;l (2)</a></li>
-        <li><a href="events/2026-11-15-srts-cleveland/index.html">SRTS: Cleveland — SRTS: Cleveland</a></li>
-    </ul>
-    <h2>Aggregate reports</h2>
-    <ul>
-        <li><a href="aggregates/all/index.html">All Events Aggregate Contribution Report</a></li>
-        <li><a href="aggregates/gaad/index.html">GAAD Aggregate Contribution Report</a></li>
-        <li><a href="aggregates/kcm/index.html">KCM Aggregate Contribution Report</a></li>
-        <li><a href="aggregates/mr/index.html">MR Aggregate Contribution Report</a></li>
-        <li><a href="aggregates/nda/index.html">NDA Aggregate Contribution Report</a></li>
-        <li><a href="aggregates/srts/index.html">SRTS Aggregate Contribution Report</a></li>
-    </ul>
+<body class="landing-page">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="report-navbar" role="banner">
+    <div class="report-navbar-inner">
+      <a class="report-brand" href="./index.html" aria-label="Mapping Momentum public report library">
+        <span class="report-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2.5a7 7 0 0 0-7 7c0 5.2 7 12 7 12s7-6.8 7-12a7 7 0 0 0-7-7Zm0 10.1a3.1 3.1 0 1 1 0-6.2 3.1 3.1 0 0 1 0 6.2Z"></path>
+          </svg>
+        </span>
+        <span class="report-brand-copy">
+          <span class="report-brand-title">Mapping Momentum</span>
+          <span class="report-brand-subtitle">Public report library</span>
+        </span>
+      </a>
+      <div class="report-nav-actions">
+        <div class="report-theme-group" role="group" aria-label="Color theme">
+          <button type="button" class="report-theme-button" data-theme-mode="light" aria-pressed="false">Light</button>
+          <button type="button" class="report-theme-button" data-theme-mode="dark" aria-pressed="false">Dark</button>
+          <button type="button" class="report-theme-button" data-theme-mode="auto" aria-pressed="true">Auto</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="report-main landing-main">
+    <div class="landing-feature-grid">
+      <section class="landing-hero" aria-labelledby="page-heading">
+        <div class="landing-hero-copy">
+          <h1 id="page-heading">Community mapping, made visible.</h1>
+          <p class="landing-lede">
+            Mapping Momentum turns mapping activity in TDEI Workspaces into clear
+            reports of community contribution and progress.
+          </p>
+          <div class="landing-hero-actions">
+            <a class="landing-button" href="#public-reports">
+              Browse public reports
+              <svg class="landing-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                <path d="M4 12h15m-6-6 6 6-6 6"></path>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="sharing-model" class="landing-sharing section-card" aria-labelledby="sharing-heading">
+        <div class="landing-sharing-intro">
+          <h2 id="sharing-heading">One workflow, two kinds of access.</h2>
+          <p>
+            Full reports support internal analysis and work with relevant partners.
+            Public reports are anonymized snapshots designed for sharing and for
+            embedding in the TCAT Wiki's events pages.
+          </p>
+        </div>
+        <div class="landing-sharing-grid">
+          <article class="card landing-sharing-card">
+            <p class="report-eyebrow">Internal and partner use</p>
+            <h3>Full reports</h3>
+            <p>Detailed reports are shared separately with the teams and partners who need them.</p>
+          </article>
+          <article class="card landing-sharing-card">
+            <p class="report-eyebrow">Public and Wiki embeds</p>
+            <h3>Anonymized reports</h3>
+            <p>The reports in this library are the public versions used on TCAT Wiki event pages.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <div class="landing-report-layout">
+      <section id="event-map-overview" class="section-card landing-section landing-map-card" aria-labelledby="event-map-heading">
+        <div class="landing-section-heading">
+            <div>
+              <h2 id="event-map-heading">Where the work happens.</h2>
+              <p class="landing-section-intro">
+                Hover or focus a point to see its event name; select it to open the report.
+                Locations are approximate centers calculated from anonymized report data
+                during publication.
+              </p>
+            </div>
+        </div>
+        <div class="map-wrapper">
+            <div id="event-map" role="region" aria-label="Interactive map of published event reports"></div>
+            <div class="map-attribution">
+              Data:
+              <a href="https://workspaces.sidewalks.washington.edu/" target="_blank" rel="noopener noreferrer">TDEI Workspaces</a>
+              contributors | Map:
+              <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>
+              • <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>
+              • <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+            </div>
+            <label class="sr-only" for="map-style">Basemap style</label>
+            <select id="map-style" aria-label="Basemap style">
+              <option value="positron" selected>Positron</option>
+              <option value="bright">Bright</option>
+              <option value="liberty">Liberty</option>
+              <option value="dark">Dark</option>
+              <option value="fiord">Fiord</option>
+            </select>
+        </div>
+        <p id="event-map-status" class="landing-map-status" role="status">Loading map...</p>
+      </section>
+
+      <section id="public-reports" class="section-card landing-section landing-report-card" aria-labelledby="reports-heading">
+        <div class="landing-section-heading">
+          <div>
+              <h2 id="reports-heading">Explore the work.</h2>
+              <p class="landing-section-intro">Browse recent events and combined reports.</p>
+          </div>
+            <p class="card-count">
+              20 events / 6 aggregates
+            </p>
+        </div>
+
+        <div class="landing-report-groups">
+          <section class="landing-report-group" aria-labelledby="event-heading">
+            <h3 id="event-heading" class="landing-report-group-heading">Event reports</h3>
+            <div class="landing-report-scroll landing-report-scroll--events" role="region" aria-label="Event report list" tabindex="0">
+              <ol class="landing-report-list">
+                <li>
+                  <a class="landing-report-link" href="events/2026-11-15-srts-cleveland/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">SRTS: Cleveland</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-11-15">Nov 15, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-11-01-srts-john-stanford-intl/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">SRTS: John Stanford Int&#39;l (2)</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-11-01">Nov 1, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-10-18-srts-john-stanford-intl/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">SRTS: John Stanford Int&#39;l</span>
+                      <span class="landing-report-subtitle">SRTS: John Stanford Int&#39;l (1)</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-10-18">Oct 18, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-10-15-otp-snohomish-wa/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">OTP Snohomish, WA</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-10-15">Oct 15, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-10-08-mr-downtown-redmond/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">Move Redmond: Downtown Redmond Walk &amp; Talk</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-10-08">Oct 8, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-10-02-mr-marymoor-village/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">Move Redmond: Marymoor Village Walk &amp; Talk</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-10-02">Oct 2, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-06-10-kcm-access-pathways/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">KCM Access Pathways</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-06-10">Jun 10, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-06-10-kcm-transit-route-facilities/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">KCM Transit Route Facilities</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-06-10">Jun 10, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-06-10-kcm-walk-audit/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">KCM Walk Audit</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-06-10">Jun 10, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-05-19-ctanw-leavenworth/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">CTANW Leavenworth Walk/Roll</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-05-19">May 19, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-05-15-gaad-2026-bremerton/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">GAAD 2026 Bremerton</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-05-15">May 15, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-05-15-gaad-2026-seattle/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">GAAD 2026 Seattle</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-05-15">May 15, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-05-15-gaad-2026-tacoma/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">GAAD 2026 Tacoma</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-05-15">May 15, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-03-26-nda-everett/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">NDA Everett Walk/Roll</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-03-26">Mar 26, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-03-03-sclio-goldendale/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">SCLIO Goldendale</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-03-03">Mar 3, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-02-23-nda-sedro-woolley/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">NDA Sedro-Woolley Walk/Roll</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-02-23">Feb 23, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-01-29-nda-pierce-county/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">NDA Pierce County Walk/Roll</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-01-29">Jan 29, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-01-29-nda-spanaway/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">NDA Spanaway Walk/Roll</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-01-29">Jan 29, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2026-01-20-nda-vancouver/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">NDA Vancouver Walk/Roll</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2026-01-20">Jan 20, 2026</time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="events/2025-08-16-sdf-2025/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">Seattle Design Festival 2025</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <time datetime="2025-08-16">Aug 16, 2025</time>
+                    </span>
+                  </a>
+                </li>
+              </ol>
+            </div>
+          </section>
+
+          <section class="landing-report-group" aria-labelledby="aggregate-heading">
+            <h3 id="aggregate-heading" class="landing-report-group-heading">Aggregate reports</h3>
+            <div class="landing-report-scroll landing-report-scroll--aggregates" role="region" aria-label="Aggregate report list" tabindex="0">
+              <ol class="landing-report-list">
+                <li>
+                  <a class="landing-report-link" href="aggregates/all/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">All Events Aggregate Contribution Report</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <span class="landing-report-meta-label">Latest event</span>
+                      <time datetime="2026-11-15" aria-label="Latest included event: Nov 15, 2026">
+                        Nov 15, 2026
+                      </time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="aggregates/srts/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">SRTS Aggregate Contribution Report</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <span class="landing-report-meta-label">Latest event</span>
+                      <time datetime="2026-11-15" aria-label="Latest included event: Nov 15, 2026">
+                        Nov 15, 2026
+                      </time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="aggregates/mr/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">MR Aggregate Contribution Report</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <span class="landing-report-meta-label">Latest event</span>
+                      <time datetime="2026-10-08" aria-label="Latest included event: Oct 8, 2026">
+                        Oct 8, 2026
+                      </time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="aggregates/kcm/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">KCM Aggregate Contribution Report</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <span class="landing-report-meta-label">Latest event</span>
+                      <time datetime="2026-06-10" aria-label="Latest included event: Jun 10, 2026">
+                        Jun 10, 2026
+                      </time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="aggregates/gaad/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">GAAD Aggregate Contribution Report</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <span class="landing-report-meta-label">Latest event</span>
+                      <time datetime="2026-05-15" aria-label="Latest included event: May 15, 2026">
+                        May 15, 2026
+                      </time>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a class="landing-report-link" href="aggregates/nda/index.html">
+                    <span class="landing-report-copy">
+                      <span class="landing-report-name">NDA Aggregate Contribution Report</span>
+                    </span>
+                    <span class="landing-report-meta">
+                      <span class="landing-report-meta-label">Latest event</span>
+                      <time datetime="2026-03-26" aria-label="Latest included event: Mar 26, 2026">
+                        Mar 26, 2026
+                      </time>
+                    </span>
+                  </a>
+                </li>
+              </ol>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+
   </main>
+
+  <footer class="report-footer" aria-label="Site footer">
+    <span>© <a href="https://tcat.cs.washington.edu/" target="_blank" rel="noopener noreferrer">Taskar Center for Accessible Technology</a></span>
+    <span aria-hidden="true">•</span>
+    <a href="https://github.com/TaskarCenterAtUW/mapping-momentum" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span aria-hidden="true">•</span>
+    <a href="https://taskarcenteratuw.github.io/tcat-wiki/workspaces/mapping-momentum/user-manual/" target="_blank" rel="noopener noreferrer">User Manual</a>
+    <span aria-hidden="true">•</span>
+    <span>Mapping Momentum v1.13.0</span>
+  </footer>
+
+  <script id="event-map-data" type="application/json">{"features": [{"geometry": {"coordinates": [-122.337, 47.626], "type": "Point"}, "properties": {"activityName": "Seattle Design Festival 2025", "eventName": "Seattle Design Festival 2025", "href": "events/2025-08-16-sdf-2025/index.html", "label": "Seattle Design Festival 2025"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.654, 45.642], "type": "Point"}, "properties": {"activityName": "NDA Vancouver Walk/Roll", "eventName": "NDA Vancouver Walk/Roll", "href": "events/2026-01-20-nda-vancouver/index.html", "label": "NDA Vancouver Walk/Roll"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.435, 47.122], "type": "Point"}, "properties": {"activityName": "NDA Pierce County Walk/Roll", "eventName": "NDA Pierce County Walk/Roll", "href": "events/2026-01-29-nda-pierce-county/index.html", "label": "NDA Pierce County Walk/Roll"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.435, 47.121], "type": "Point"}, "properties": {"activityName": "NDA Spanaway Walk/Roll", "eventName": "NDA Spanaway Walk/Roll", "href": "events/2026-01-29-nda-spanaway/index.html", "label": "NDA Spanaway Walk/Roll"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.242, 48.505], "type": "Point"}, "properties": {"activityName": "NDA Sedro-Woolley Walk/Roll", "eventName": "NDA Sedro-Woolley Walk/Roll", "href": "events/2026-02-23-nda-sedro-woolley/index.html", "label": "NDA Sedro-Woolley Walk/Roll"}, "type": "Feature"}, {"geometry": {"coordinates": [-120.823, 45.82], "type": "Point"}, "properties": {"activityName": "SCLIO Goldendale", "eventName": "SCLIO Goldendale", "href": "events/2026-03-03-sclio-goldendale/index.html", "label": "SCLIO Goldendale"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.233, 47.922], "type": "Point"}, "properties": {"activityName": "NDA Everett Walk/Roll", "eventName": "NDA Everett Walk/Roll", "href": "events/2026-03-26-nda-everett/index.html", "label": "NDA Everett Walk/Roll"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.625, 47.565], "type": "Point"}, "properties": {"activityName": "GAAD 2026 Bremerton", "eventName": "GAAD 2026 Bremerton", "href": "events/2026-05-15-gaad-2026-bremerton/index.html", "label": "GAAD 2026 Bremerton"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.327, 47.606], "type": "Point"}, "properties": {"activityName": "GAAD 2026 Seattle", "eventName": "GAAD 2026 Seattle", "href": "events/2026-05-15-gaad-2026-seattle/index.html", "label": "GAAD 2026 Seattle"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.428, 47.241], "type": "Point"}, "properties": {"activityName": "GAAD 2026 Tacoma", "eventName": "GAAD 2026 Tacoma", "href": "events/2026-05-15-gaad-2026-tacoma/index.html", "label": "GAAD 2026 Tacoma"}, "type": "Feature"}, {"geometry": {"coordinates": [-120.672, 47.59], "type": "Point"}, "properties": {"activityName": "CTANW Leavenworth Walk/Roll", "eventName": "CTANW Leavenworth Walk/Roll", "href": "events/2026-05-19-ctanw-leavenworth/index.html", "label": "CTANW Leavenworth Walk/Roll"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.332, 47.599], "type": "Point"}, "properties": {"activityName": "KCM Access Pathways", "eventName": "KCM Access Pathways", "href": "events/2026-06-10-kcm-access-pathways/index.html", "label": "KCM Access Pathways"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.332, 47.6], "type": "Point"}, "properties": {"activityName": "KCM Transit Route Facilities", "eventName": "KCM Transit Route Facilities", "href": "events/2026-06-10-kcm-transit-route-facilities/index.html", "label": "KCM Transit Route Facilities"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.332, 47.599], "type": "Point"}, "properties": {"activityName": "KCM Walk Audit", "eventName": "KCM Walk Audit", "href": "events/2026-06-10-kcm-walk-audit/index.html", "label": "KCM Walk Audit"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.106, 47.667], "type": "Point"}, "properties": {"activityName": "Move Redmond: Marymoor Village Walk \u0026 Talk", "eventName": "Move Redmond: Marymoor Village Walk \u0026 Talk", "href": "events/2026-10-02-mr-marymoor-village/index.html", "label": "Move Redmond: Marymoor Village Walk \u0026 Talk"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.125, 47.678], "type": "Point"}, "properties": {"activityName": "Move Redmond: Downtown Redmond Walk \u0026 Talk", "eventName": "Move Redmond: Downtown Redmond Walk \u0026 Talk", "href": "events/2026-10-08-mr-downtown-redmond/index.html", "label": "Move Redmond: Downtown Redmond Walk \u0026 Talk"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.315, 47.821], "type": "Point"}, "properties": {"activityName": "OTP Snohomish, WA", "eventName": "OTP Snohomish, WA", "href": "events/2026-10-15-otp-snohomish-wa/index.html", "label": "OTP Snohomish, WA"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.325, 47.66], "type": "Point"}, "properties": {"activityName": "SRTS: John Stanford Int\u0027l (1)", "eventName": "SRTS: John Stanford Int\u0027l", "href": "events/2026-10-18-srts-john-stanford-intl/index.html", "label": "SRTS: John Stanford Int\u0027l (1)"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.325, 47.661], "type": "Point"}, "properties": {"activityName": "SRTS: John Stanford Int\u0027l (2)", "eventName": "SRTS: John Stanford Int\u0027l (2)", "href": "events/2026-11-01-srts-john-stanford-intl/index.html", "label": "SRTS: John Stanford Int\u0027l (2)"}, "type": "Feature"}, {"geometry": {"coordinates": [-122.314, 47.554], "type": "Point"}, "properties": {"activityName": "SRTS: Cleveland", "eventName": "SRTS: Cleveland", "href": "events/2026-11-15-srts-cleveland/index.html", "label": "SRTS: Cleveland"}, "type": "Feature"}], "type": "FeatureCollection"}</script>
+  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js" crossorigin="anonymous"></script>
+  <script>
+    (function () {
+      var mapElement = document.getElementById('event-map');
+      var mapStatus = document.getElementById('event-map-status');
+      var mapStyle = document.getElementById('map-style');
+      var mapData = JSON.parse(document.getElementById('event-map-data').textContent);
+      var root = document.documentElement;
+
+      if (typeof maplibregl === 'undefined') {
+        mapStatus.textContent = 'The map could not be loaded. Browse the report list beside the map.';
+        mapStyle.disabled = true;
+        return;
+      }
+
+      var styles = {
+        positron: 'https://tiles.openfreemap.org/styles/positron',
+        bright: 'https://tiles.openfreemap.org/styles/bright',
+        liberty: 'https://tiles.openfreemap.org/styles/liberty',
+        dark: 'https://tiles.openfreemap.org/styles/dark',
+        fiord: 'https://tiles.openfreemap.org/styles/fiord'
+      };
+      mapStyle.value = root.dataset.theme === 'dark' ? 'fiord' : 'positron';
+      var hasFitBounds = false;
+      var mapReady = false;
+      var eventMarkers = [];
+      var map = new maplibregl.Map({
+        container: mapElement,
+        style: styles[mapStyle.value],
+        center: [-98.35, 39.5],
+        zoom: 3,
+        attributionControl: false
+      });
+      map.addControl(new maplibregl.NavigationControl(), 'top-left');
+
+      mapStyle.addEventListener('change', function () {
+        var nextStyle = styles[mapStyle.value];
+        if (!nextStyle) {
+          console.error('Unknown OpenFreeMap style:', mapStyle.value);
+          return;
+        }
+        map.setStyle(nextStyle, { diff: false });
+      });
+
+      function fitEventBounds() {
+        if (hasFitBounds || !mapData.features.length) return;
+        hasFitBounds = true;
+        var bounds = new maplibregl.LngLatBounds();
+        var coordinates = mapData.features.map(function (feature) {
+          return feature.geometry.coordinates;
+        });
+        coordinates.forEach(function (coordinate) {
+          bounds.extend(coordinate);
+        });
+        var distinctCoordinates = new Set(coordinates.map(function (coordinate) {
+          return coordinate.join(',');
+        }));
+        if (distinctCoordinates.size === 1) {
+          map.setCenter(coordinates[0]).setZoom(10);
+        } else {
+          map.fitBounds(bounds, { padding: 48, maxZoom: 10, duration: 0 });
+        }
+      }
+
+      function createEventMarkers() {
+        if (!mapReady) return;
+        eventMarkers.forEach(function (marker) {
+          marker.remove();
+        });
+        eventMarkers = [];
+        var featureGroups = [];
+        mapData.features.forEach(function (feature) {
+          var point = map.project(feature.geometry.coordinates);
+          var group = featureGroups.find(function (candidate) {
+            return candidate.some(function (member) {
+              return Math.hypot(
+                point.x - member.point.x,
+                point.y - member.point.y
+              ) < 24;
+            });
+          });
+          if (!group) {
+            group = [];
+            featureGroups.push(group);
+          }
+          group.push({ feature: feature, point: point });
+        });
+
+        featureGroups.forEach(function (group) {
+          var features = group.map(function (member) {
+            return member.feature;
+          });
+          var marker;
+          if (features.length === 1) {
+            marker = document.createElement('a');
+            marker.href = features[0].properties.href;
+            marker.setAttribute(
+              'aria-label',
+              'Open report: ' + features[0].properties.label
+            );
+            marker.title = features[0].properties.label;
+            marker.className = 'landing-map-marker';
+            var label = document.createElement('span');
+            label.className = 'landing-map-marker-label';
+            label.textContent = features[0].properties.label;
+            marker.appendChild(label);
+            var dot = document.createElement('span');
+            dot.className = 'landing-map-marker-dot';
+            marker.appendChild(dot);
+            eventMarkers.push(
+              new maplibregl.Marker({ element: marker, anchor: 'bottom' })
+                .setLngLat(features[0].geometry.coordinates)
+                .addTo(map)
+            );
+          } else {
+            var center = group.reduce(
+              function (total, member) {
+                return {
+                  x: total.x + member.point.x / group.length,
+                  y: total.y + member.point.y / group.length
+                };
+              },
+              { x: 0, y: 0 }
+            );
+            var coordinates = map.unproject([center.x, center.y]).toArray();
+            marker = document.createElement('button');
+            marker.type = 'button';
+            marker.className =
+              'landing-map-marker landing-map-marker--multiple';
+            marker.textContent = String(features.length);
+            marker.setAttribute(
+              'aria-label',
+              'Choose from ' + features.length + ' event reports'
+            );
+            var links = document.createElement('div');
+            links.className = 'landing-map-popup';
+            features.forEach(function (feature) {
+              var link = document.createElement('a');
+              link.href = feature.properties.href;
+              link.textContent = feature.properties.label;
+              links.appendChild(link);
+            });
+            var popup = new maplibregl.Popup({
+              offset: 10,
+              maxWidth: '320px'
+            }).setDOMContent(links);
+            eventMarkers.push(
+              new maplibregl.Marker({ element: marker, anchor: 'bottom' })
+                .setLngLat(coordinates)
+                .setPopup(popup)
+                .addTo(map)
+            );
+          }
+        });
+      }
+
+      map.on('load', function () {
+        mapReady = true;
+        mapStatus.hidden = true;
+        fitEventBounds();
+        createEventMarkers();
+      });
+      map.on('moveend', createEventMarkers);
+      map.on('resize', createEventMarkers);
+      map.on('error', function () {
+        if (!map.loaded()) {
+          mapStatus.textContent = 'The map could not be loaded. Browse the report list beside the map.';
+        }
+      });
+
+    })();
+  </script>
+  <script>/** @format */
+
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(
+    document.querySelectorAll(".report-theme-button[data-theme-mode]")
+  );
+  var validModes = ["light", "dark", "auto"];
+  var mode = root.dataset.themeMode || "auto";
+  var colorSchemeQuery = window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+  var stylePicker = document.getElementById("map-style");
+  var exportButton = document.querySelector("[data-export-report]");
+
+  if (exportButton) {
+    exportButton.addEventListener("click", function () {
+      var html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      var objectUrl = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = objectUrl;
+      link.download =
+        exportButton.dataset.exportFilename || "mapping-momentum-report.html";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(function () {
+        URL.revokeObjectURL(objectUrl);
+      }, 0);
+    });
+  }
+
+  function resolveTheme() {
+    if (mode !== "auto") return mode;
+    return colorSchemeQuery && colorSchemeQuery.matches ? "dark" : "light";
+  }
+
+  function syncMapStyle(theme) {
+    var preferredStyle = theme === "dark" ? "fiord" : "positron";
+    if (!stylePicker || stylePicker.value === preferredStyle) return;
+    stylePicker.value = preferredStyle;
+    stylePicker.dispatchEvent(new Event("change"));
+  }
+
+  function syncButtons() {
+    buttons.forEach(function (button) {
+      var selected = button.dataset.themeMode === mode;
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  function applyTheme(syncMap) {
+    var theme = resolveTheme();
+    root.dataset.themeMode = mode;
+    root.dataset.theme = theme;
+    root.dataset.bsTheme = theme;
+    syncButtons();
+    if (syncMap) {
+      syncMapStyle(root.dataset.theme);
+      syncMapStyle(document.documentElement.dataset.theme);
+    }
+  }
+
+  buttons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      var nextMode = button.dataset.themeMode;
+      if (validModes.indexOf(nextMode) === -1) return;
+
+      mode = nextMode;
+      try {
+        window.localStorage.setItem("mapping-momentum-theme-mode", mode);
+      } catch (error) {
+        console.warn("Theme preference could not be saved.", error);
+      }
+
+      var nextTheme = resolveTheme();
+      applyTheme(false);
+      syncMapStyle(nextTheme);
+    });
+  });
+
+  if (colorSchemeQuery) {
+    var onColorSchemeChange = function () {
+      if (mode === "auto") applyTheme(true);
+    };
+    if (typeof colorSchemeQuery.addEventListener === "function") {
+      colorSchemeQuery.addEventListener("change", onColorSchemeChange);
+    } else if (typeof colorSchemeQuery.addListener === "function") {
+      colorSchemeQuery.addListener(onColorSchemeChange);
+    }
+  }
+
+  var reportUi = window.MappingMomentumReport || {};
+  window.MappingMomentumReport = reportUi;
+
+  var knownCategoryShapes = {
+    "bus stops": "triangle",
+    crossings: "diamond",
+    curbs: "square",
+    sidewalks: "circle",
+    intersections: "pentagon",
+    "street lamps": "star",
+    unknown: "hexagon",
+    "(unknown)": "hexagon",
+    uncategorized: "hexagon",
+  };
+
+  function displayCategory(category) {
+    return typeof category === "string" && category.trim()
+      ? category.trim()
+      : "Uncategorized";
+  }
+
+  function categoryShapeMap(categories) {
+    var labelsByCategory = new Map();
+    (categories || []).forEach(function (category) {
+      var key = typeof category === "string" && category.trim() ? category : "";
+      labelsByCategory.set(key, displayCategory(key));
+    });
+
+    var shapeMap = Object.create(null);
+    var fallbackCategories = [];
+    var usedShapes = new Set();
+    Array.from(labelsByCategory.entries())
+      .sort(function (left, right) {
+        return left[1].localeCompare(right[1]);
+      })
+      .forEach(function (entry) {
+        var normalized = entry[1].toLowerCase();
+        var knownShape = Object.prototype.hasOwnProperty.call(
+          knownCategoryShapes,
+          normalized
+        )
+          ? knownCategoryShapes[normalized]
+          : null;
+        if (knownShape && !usedShapes.has(knownShape)) {
+          shapeMap[entry[0]] = knownShape;
+          usedShapes.add(knownShape);
+        } else {
+          fallbackCategories.push(entry[0]);
+        }
+      });
+
+    fallbackCategories.forEach(function (category, index) {
+      shapeMap[category] = "polygon-" + (7 + index);
+    });
+    return shapeMap;
+  }
+
+  function regularPolygonPoints(sides, radius, rotation) {
+    var points = [];
+    for (var index = 0; index < sides; index += 1) {
+      var angle = rotation + (index * Math.PI * 2) / sides;
+      points.push(
+        (16 + Math.cos(angle) * radius).toFixed(2) +
+          "," +
+          (16 + Math.sin(angle) * radius).toFixed(2)
+      );
+    }
+    return points.join(" ");
+  }
+
+  function starPoints(radius, innerRadius) {
+    var points = [];
+    for (var index = 0; index < 10; index += 1) {
+      var angle = -Math.PI / 2 + (index * Math.PI) / 5;
+      var currentRadius = index % 2 === 0 ? radius : innerRadius;
+      points.push(
+        (16 + Math.cos(angle) * currentRadius).toFixed(2) +
+          "," +
+          (16 + Math.sin(angle) * currentRadius).toFixed(2)
+      );
+    }
+    return points.join(" ");
+  }
+
+  function polygonSides(shape) {
+    if (shape === "triangle") return 3;
+    if (shape === "diamond") return 4;
+    if (shape === "pentagon") return 5;
+    if (shape === "hexagon") return 6;
+    var match = /^polygon-(\d+)$/.exec(shape);
+    return match ? Math.max(3, Number(match[1])) : 6;
+  }
+
+  function makeShapePath(shape, color) {
+    var svgNamespace = "http://www.w3.org/2000/svg";
+    var node;
+    if (shape === "circle") {
+      node = document.createElementNS(svgNamespace, "circle");
+      node.setAttribute("cx", "16");
+      node.setAttribute("cy", "16");
+      node.setAttribute("r", "11.5");
+    } else if (shape === "square") {
+      node = document.createElementNS(svgNamespace, "rect");
+      node.setAttribute("x", "4.5");
+      node.setAttribute("y", "4.5");
+      node.setAttribute("width", "23");
+      node.setAttribute("height", "23");
+      node.setAttribute("rx", "1.5");
+    } else if (shape === "star") {
+      node = document.createElementNS(svgNamespace, "polygon");
+      node.setAttribute("points", starPoints(13, 5.8));
+    } else if (shape === "cross") {
+      node = document.createElementNS(svgNamespace, "path");
+      node.setAttribute("d", "M11 3h10v8h8v10h-8v8H11v-8H3V11h8z");
+    } else {
+      node = document.createElementNS(svgNamespace, "polygon");
+      node.setAttribute(
+        "points",
+        regularPolygonPoints(polygonSides(shape), 12, -Math.PI / 2)
+      );
+    }
+
+    node.setAttribute("fill", color || "#5f22c9");
+    node.setAttribute("stroke", "currentColor");
+    node.setAttribute("stroke-width", "2.5");
+    node.setAttribute("stroke-linejoin", "round");
+    return node;
+  }
+
+  reportUi.renderMapLegend = function (markers, colorForCategory) {
+    var list = document.getElementById("map-legend-items");
+    if (!list) return categoryShapeMap([]);
+
+    while (list.firstChild) list.removeChild(list.firstChild);
+
+    var categories = new Map();
+    var hasNotes = false;
+    (markers || []).forEach(function (marker) {
+      if (!marker) return;
+      if (marker.kind === "note") {
+        hasNotes = true;
+        return;
+      }
+
+      var category = typeof marker.category === "string" ? marker.category : "";
+      var key = category.trim() ? category : "";
+      categories.set(key, displayCategory(key));
+    });
+
+    var shapes = categoryShapeMap(Array.from(categories.keys()));
+
+    function appendItem(label, color, shape) {
+      var item = document.createElement("li");
+      item.className = "map-legend-item";
+
+      var swatch = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg"
+      );
+      swatch.classList.add("map-legend-swatch");
+      swatch.setAttribute("viewBox", "0 0 32 32");
+      swatch.setAttribute("aria-hidden", "true");
+      swatch.setAttribute("focusable", "false");
+      swatch.dataset.shape = shape;
+      swatch.appendChild(makeShapePath(shape, color));
+
+      var text = document.createElement("span");
+      text.textContent = label;
+      item.appendChild(swatch);
+      item.appendChild(text);
+      list.appendChild(item);
+    }
+
+    Array.from(categories.entries())
+      .sort(function (left, right) {
+        var priorityDifference =
+          reportUi.markerRenderPriority(right[0], "quest") -
+          reportUi.markerRenderPriority(left[0], "quest");
+        if (priorityDifference !== 0) return priorityDifference;
+        return left[1].localeCompare(right[1]);
+      })
+      .forEach(function (entry) {
+        appendItem(entry[1], colorForCategory(entry[0]), shapes[entry[0]]);
+      });
+
+    if (hasNotes) appendItem("Notes", "#6c757d", "cross");
+
+    if (list.childElementCount === 0) {
+      var emptyItem = document.createElement("li");
+      emptyItem.className = "map-legend-empty";
+      emptyItem.textContent = "No map locations";
+      list.appendChild(emptyItem);
+    }
+
+    return shapes;
+  };
+
+  reportUi.markerIconName = function (shape) {
+    return "mm-report-marker-" + shape;
+  };
+
+  // Unknown and custom categories fall into the "other" tier.
+  function normalizeMarkerCategory(category) {
+    return typeof category === "string"
+      ? category.trim().toLowerCase().replace(/[\s_-]+/g, " ")
+      : "";
+  }
+
+  var crossingMarkerCategories = new Set(["crossing", "crossings"]);
+  var curbMarkerCategories = new Set([
+    "curb",
+    "curbs",
+    "kerb",
+    "kerbs",
+    "generic curb",
+    "generic curbs",
+    "generic kerb",
+    "generic kerbs",
+    "raised curb",
+    "raised curbs",
+    "raised kerb",
+    "raised kerbs",
+    "rolled curb",
+    "rolled curbs",
+    "rolled kerb",
+    "rolled kerbs",
+    "curb ramp",
+    "curb ramps",
+    "kerb ramp",
+    "kerb ramps",
+    "flush curb",
+    "flush curbs",
+    "flush kerb",
+    "flush kerbs",
+  ]);
+  var sidewalkMarkerCategories = new Set(["sidewalk", "sidewalks"]);
+  var coreMarkerCategories = new Set([
+    "bare node",
+    "bare nodes",
+    "footway",
+    "footways",
+    "traffic island",
+    "traffic islands",
+    "steps",
+    "living street",
+    "living streets",
+    "pedestrian road",
+    "pedestrian roads",
+    "motor vehicle road",
+    "motor vehicle roads",
+    "road",
+    "roads",
+    "primary street",
+    "primary streets",
+    "secondary street",
+    "secondary streets",
+    "tertiary street",
+    "tertiary streets",
+    "residential street",
+    "residential streets",
+    "service road",
+    "service roads",
+    "driveway",
+    "driveways",
+    "alley",
+    "alleys",
+    "parking aisle",
+    "parking aisles",
+    "unclassified road",
+    "unclassified roads",
+    "trunk road",
+    "trunk roads",
+    "pedestrian zone",
+    "pedestrian zones",
+  ]);
+  var adjacentMarkerCategories = new Set([
+    "power pole",
+    "power poles",
+    "fire hydrant",
+    "fire hydrants",
+    "bench",
+    "benches",
+    "bollard",
+    "bollards",
+    "manhole",
+    "manholes",
+    "street lamp",
+    "street lamps",
+    "waste basket",
+    "waste baskets",
+    "tree",
+    "trees",
+    "fence",
+    "fences",
+    "tree row",
+    "tree rows",
+    "building",
+    "buildings",
+    "wood",
+    "woods",
+  ]);
+
+  reportUi.markerRenderPriority = function (category, kind) {
+    if (kind === "note") return 0;
+    var normalizedCategory = normalizeMarkerCategory(category);
+    if (crossingMarkerCategories.has(normalizedCategory)) return 6;
+    if (curbMarkerCategories.has(normalizedCategory)) return 5;
+    if (sidewalkMarkerCategories.has(normalizedCategory)) return 4;
+    if (coreMarkerCategories.has(normalizedCategory)) return 3;
+    if (adjacentMarkerCategories.has(normalizedCategory)) return 2;
+    return 1;
+  };
+
+  reportUi.markerRenderGroups = function () {
+    // MapLibre draws later layers above earlier ones, so return groups low-to-high.
+    return [
+      { id: "other", priority: 1 },
+      { id: "adjacent", priority: 2 },
+      { id: "other-core", priority: 3 },
+      { id: "sidewalks", priority: 4 },
+      { id: "curbs", priority: 5 },
+      { id: "crossings", priority: 6 },
+    ];
+  };
+
+  reportUi.markerZoomExpressions = function () {
+    return {
+      circleRadius: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        2,
+        7,
+        3.25,
+        11,
+        4.6,
+        15,
+        6,
+      ],
+      circleStrokeWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.75,
+        7,
+        1.15,
+        11,
+        1.6,
+        15,
+        2,
+      ],
+      iconSize: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.16,
+        7,
+        0.27,
+        11,
+        0.39,
+        15,
+        0.5,
+      ],
+      // Avoid square-looking SDF halos at overview zooms.
+      iconHaloWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0,
+        7,
+        0.5,
+        11,
+        1.6,
+        15,
+        2,
+      ],
+      highlightRadius: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        4,
+        7,
+        6,
+        11,
+        8,
+        15,
+        9,
+      ],
+      highlightStrokeWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        1,
+        7,
+        1.5,
+        11,
+        2,
+        15,
+        2.5,
+      ],
+    };
+  };
+
+  function markerShapePoints(shape) {
+    if (shape === "square") {
+      return [
+        [4.5, 4.5],
+        [27.5, 4.5],
+        [27.5, 27.5],
+        [4.5, 27.5],
+      ];
+    }
+    if (shape === "cross") {
+      return [
+        [12, 4],
+        [20, 4],
+        [20, 12],
+        [28, 12],
+        [28, 20],
+        [20, 20],
+        [20, 28],
+        [12, 28],
+        [12, 20],
+        [4, 20],
+        [4, 12],
+        [12, 12],
+      ];
+    }
+    if (shape === "star") {
+      return starPoints(12, 5.2)
+        .split(" ")
+        .map(function (point) {
+          return point.split(",").map(Number);
+        });
+    }
+    return regularPolygonPoints(polygonSides(shape), 12, -Math.PI / 2)
+      .split(" ")
+      .map(function (point) {
+        return point.split(",").map(Number);
+      });
+  }
+
+  function signedPolygonDistance(x, y, points) {
+    var inside = false;
+    var minDistanceSquared = Infinity;
+
+    for (var index = 0; index < points.length; index += 1) {
+      var first = points[index];
+      var second = points[(index + 1) % points.length];
+      var edgeX = second[0] - first[0];
+      var edgeY = second[1] - first[1];
+      var edgeLengthSquared = edgeX * edgeX + edgeY * edgeY;
+      var along = edgeLengthSquared
+        ? Math.max(
+            0,
+            Math.min(
+              1,
+              ((x - first[0]) * edgeX + (y - first[1]) * edgeY) /
+                edgeLengthSquared
+            )
+          )
+        : 0;
+      var nearestX = first[0] + along * edgeX;
+      var nearestY = first[1] + along * edgeY;
+      var deltaX = x - nearestX;
+      var deltaY = y - nearestY;
+      minDistanceSquared = Math.min(
+        minDistanceSquared,
+        deltaX * deltaX + deltaY * deltaY
+      );
+
+      if (first[1] > y !== second[1] > y) {
+        var crossingX =
+          first[0] + ((y - first[1]) * edgeX) / (second[1] - first[1]);
+        if (x < crossingX) inside = !inside;
+      }
+    }
+
+    var distance = Math.sqrt(minDistanceSquared);
+    return inside ? distance : -distance;
+  }
+
+  function createSdfMarkerImage(shape) {
+    var size = 96;
+    var sdfRange = 16;
+    var data = new Uint8Array(size * size * 4);
+    var points = shape === "circle" ? null : markerShapePoints(shape);
+
+    for (var y = 0; y < size; y += 1) {
+      for (var x = 0; x < size; x += 1) {
+        var shapeX = (x + 0.5) / 2 - 8;
+        var shapeY = (y + 0.5) / 2 - 8;
+        var distance =
+          shape === "circle"
+            ? (11.5 - Math.hypot(shapeX - 16, shapeY - 16)) * 2
+            : signedPolygonDistance(shapeX, shapeY, points) * 2;
+        var alpha = Math.max(0, Math.min(1, 0.5 + distance / sdfRange));
+        var offset = (y * size + x) * 4;
+        data[offset] = 255;
+        data[offset + 1] = 255;
+        data[offset + 2] = 255;
+        data[offset + 3] = Math.round(alpha * 255);
+      }
+    }
+
+    return { width: size, height: size, data: data };
+  }
+
+  reportUi.registerMarkerImages = function (map, markerFeatures) {
+    var shapes = new Set();
+    ((markerFeatures && markerFeatures.features) || []).forEach(
+      function (feature) {
+        if (feature && feature.properties && feature.properties.shape) {
+          shapes.add(feature.properties.shape);
+        }
+      }
+    );
+
+    shapes.forEach(function (shape) {
+      if (shape === "circle") return;
+      var imageName = reportUi.markerIconName(shape);
+      if (map.hasImage(imageName)) return;
+      map.addImage(imageName, createSdfMarkerImage(shape), {
+        pixelRatio: 2,
+        sdf: true,
+      });
+    });
+  };
+
+  applyTheme(true);
+})();</script>
 </body>
 </html>
