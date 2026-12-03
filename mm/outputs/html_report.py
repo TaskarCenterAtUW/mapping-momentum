@@ -134,15 +134,15 @@ def _render_template(
     **context: Any,
 ) -> str:
     """Render a template and remove editor-only wrappers around Jinja embeds."""
-    rendered = _template_environment(template_dir).get_template(
-        template_name
-    ).render(**context)
+    rendered = (
+        _template_environment(template_dir)
+        .get_template(template_name)
+        .render(**context)
+    )
     prefix_count = rendered.count(_TEMPLATE_EMBED_PREFIX)
     suffix_count = rendered.count(_TEMPLATE_EMBED_SUFFIX)
     if prefix_count != suffix_count:
-        raise ValueError(
-            f"unbalanced embedded-template markers in {template_name}"
-        )
+        raise ValueError(f"unbalanced embedded-template markers in {template_name}")
     return rendered.replace(_TEMPLATE_EMBED_PREFIX, "").replace(
         _TEMPLATE_EMBED_SUFFIX,
         "",

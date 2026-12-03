@@ -985,8 +985,7 @@ def test_render_report_markers_use_maplibre_layers_and_open_popups() -> None:
     assert "type: 'symbol'" in html
     assert (
         "renderPriority: window.MappingMomentumReport."
-        "markerRenderPriority(category, kind)"
-        in html
+        "markerRenderPriority(category, kind)" in html
     )
     assert "markerLayerFilter(group, true)" in html
     assert "markerLayerFilter(group, false)" in html
@@ -1000,7 +999,7 @@ def test_render_report_markers_use_maplibre_layers_and_open_popups() -> None:
     normalized_html = " ".join(html.split())
     assert (
         'iconHaloWidth: [ "interpolate", ["linear"], ["zoom"], 3, 0, 7, 0.5, '
-        '11, 1.6, 15, 2, ],'
+        "11, 1.6, 15, 2, ],"
     ) in normalized_html
     assert re.findall(r'\{ id: "([^"]+)", priority: (\d+) \}', html) == [
         ("other", "1"),

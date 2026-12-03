@@ -24,6 +24,8 @@ PRIVACY_AFFIRMATION = (
     "Yes, I checked these and confirmed there is nothing that needs "
     "redaction or anonymization."
 )
+
+
 class PublicationError(RuntimeError):
     """A publication operation could not be completed safely."""
 
