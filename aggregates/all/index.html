@@ -212,10 +212,13 @@
       background: var(--mm-surface-muted);
     }
     .bar-fill {
+      display: block;
+      width: 100%;
       height: 100%;
       min-width: 2px;
-      border-radius: inherit;
-      background: var(--mm-accent);
+    }
+    .bar-fill rect {
+      fill: var(--mm-accent);
     }
     .event-breakdown {
       margin-top: 0.25rem;
@@ -301,7 +304,7 @@
       .content-grid { grid-template-columns: 1fr; }
       .contributor-table { min-width: 480px; }
     }
-/**
+    /**
  * Shared report shell inspired by the Quest Definition Creator.
  *
  * @format
@@ -1792,7 +1795,8 @@ a:hover {
   *::after {
     transition-duration: 0.01ms !important;
   }
-}  </style>
+}
+  </style>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -1909,7 +1913,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:81.203007518797%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="81.203007518797" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               100 quest answers
@@ -1930,7 +1934,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:81.95488721804512%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="81.95488721804512" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               100 quest answers
@@ -1951,7 +1955,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:77.44360902255639%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="77.44360902255639" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               94 quest answers
@@ -1972,7 +1976,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:61.65413533834586%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="61.65413533834586" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               48 quest answers
@@ -1993,7 +1997,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:58.64661654135338%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="58.64661654135338" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               45 quest answers
@@ -2014,7 +2018,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:32.33082706766917%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="32.33082706766917" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               32 quest answers
@@ -2035,7 +2039,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:38.34586466165413%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="38.34586466165413" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               27 quest answers
@@ -2056,7 +2060,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:90.22556390977444%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="90.22556390977444" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               100 quest answers
@@ -2077,7 +2081,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:78.94736842105263%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="78.94736842105263" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               100 quest answers
@@ -2098,7 +2102,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:84.21052631578947%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="84.21052631578947" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               100 quest answers
@@ -2119,7 +2123,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:7.518796992481203%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="7.518796992481203" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               5 quest answers
@@ -2140,7 +2144,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:3.007518796992481%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="3.007518796992481" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               4 quest answers
@@ -2160,7 +2164,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:13.533834586466165%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="13.533834586466165" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               18 quest answers
@@ -2180,7 +2184,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:42.857142857142854%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="42.857142857142854" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               52 quest answers
@@ -2201,7 +2205,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:23.308270676691727%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="23.308270676691727" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               5 quest answers
@@ -2222,7 +2226,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:3.7593984962406015%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="3.7593984962406015" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               2 quest answers
@@ -2243,7 +2247,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:7.518796992481203%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="7.518796992481203" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               2 quest answers
@@ -2264,7 +2268,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:100.0%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               91 quest answers
@@ -2285,7 +2289,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:49.62406015037594%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="49.62406015037594" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               66 quest answers
@@ -2305,7 +2309,7 @@ a:hover {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:81.95488721804512%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="81.95488721804512" height="12"></rect></svg>
             </div>
             <p class="event-breakdown">
               88 quest answers
@@ -2325,77 +2329,77 @@ a:hover {
             <span class="mix-label">Crossings</span>
             <span class="mix-count">809</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:100.0%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Kerb</span>
             <span class="mix-count">759</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:93.8195302843016%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="93.8195302843016" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Sidewalks</span>
             <span class="mix-count">738</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:91.22373300370829%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="91.22373300370829" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Curbs</span>
             <span class="mix-count">187</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:23.11495673671199%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="23.11495673671199" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">(unknown)</span>
             <span class="mix-count">58</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:7.169344870210136%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="7.169344870210136" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Footways</span>
             <span class="mix-count">34</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:4.202719406674907%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="4.202719406674907" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Driveway Points</span>
             <span class="mix-count">31</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:3.8318912237330034%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="3.8318912237330034" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Intersections</span>
             <span class="mix-count">28</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:3.4610630407911%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="3.4610630407911" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Bus Stops</span>
             <span class="mix-count">19</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:2.3485784919653896%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="2.3485784919653896" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Bench</span>
             <span class="mix-count">1</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:0.12360939431396785%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="0.12360939431396785" height="12"></rect></svg>
             </div>
           </li>
           <li class="mix-item">
             <span class="mix-label">Entrances</span>
             <span class="mix-count">1</span>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:0.12360939431396785%"></div>
+              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="0.12360939431396785" height="12"></rect></svg>
             </div>
           </li>
         </ul>
@@ -3135,7 +3139,7 @@ a:hover {
     <span aria-hidden="true">•</span>
     <a href="https://taskarcenteratuw.github.io/tcat-wiki/workspaces/mapping-momentum/user-manual/" target="_blank" rel="noopener noreferrer">User Manual</a>
     <span aria-hidden="true">•</span>
-    <span>Mapping Momentum v1.12.0</span>
+    <span>Mapping Momentum v1.13.0</span>
   </footer>
 
   <script>/** @format */
@@ -3408,6 +3412,10 @@ a:hover {
 
     Array.from(categories.entries())
       .sort(function (left, right) {
+        var priorityDifference =
+          reportUi.markerRenderPriority(right[0], "quest") -
+          reportUi.markerRenderPriority(left[0], "quest");
+        if (priorityDifference !== 0) return priorityDifference;
         return left[1].localeCompare(right[1]);
       })
       .forEach(function (entry) {
@@ -3428,6 +3436,214 @@ a:hover {
 
   reportUi.markerIconName = function (shape) {
     return "mm-report-marker-" + shape;
+  };
+
+  // Unknown and custom categories fall into the "other" tier.
+  function normalizeMarkerCategory(category) {
+    return typeof category === "string"
+      ? category.trim().toLowerCase().replace(/[\s_-]+/g, " ")
+      : "";
+  }
+
+  var crossingMarkerCategories = new Set(["crossing", "crossings"]);
+  var curbMarkerCategories = new Set([
+    "curb",
+    "curbs",
+    "kerb",
+    "kerbs",
+    "generic curb",
+    "generic curbs",
+    "generic kerb",
+    "generic kerbs",
+    "raised curb",
+    "raised curbs",
+    "raised kerb",
+    "raised kerbs",
+    "rolled curb",
+    "rolled curbs",
+    "rolled kerb",
+    "rolled kerbs",
+    "curb ramp",
+    "curb ramps",
+    "kerb ramp",
+    "kerb ramps",
+    "flush curb",
+    "flush curbs",
+    "flush kerb",
+    "flush kerbs",
+  ]);
+  var sidewalkMarkerCategories = new Set(["sidewalk", "sidewalks"]);
+  var coreMarkerCategories = new Set([
+    "bare node",
+    "bare nodes",
+    "footway",
+    "footways",
+    "traffic island",
+    "traffic islands",
+    "steps",
+    "living street",
+    "living streets",
+    "pedestrian road",
+    "pedestrian roads",
+    "motor vehicle road",
+    "motor vehicle roads",
+    "road",
+    "roads",
+    "primary street",
+    "primary streets",
+    "secondary street",
+    "secondary streets",
+    "tertiary street",
+    "tertiary streets",
+    "residential street",
+    "residential streets",
+    "service road",
+    "service roads",
+    "driveway",
+    "driveways",
+    "alley",
+    "alleys",
+    "parking aisle",
+    "parking aisles",
+    "unclassified road",
+    "unclassified roads",
+    "trunk road",
+    "trunk roads",
+    "pedestrian zone",
+    "pedestrian zones",
+  ]);
+  var adjacentMarkerCategories = new Set([
+    "power pole",
+    "power poles",
+    "fire hydrant",
+    "fire hydrants",
+    "bench",
+    "benches",
+    "bollard",
+    "bollards",
+    "manhole",
+    "manholes",
+    "street lamp",
+    "street lamps",
+    "waste basket",
+    "waste baskets",
+    "tree",
+    "trees",
+    "fence",
+    "fences",
+    "tree row",
+    "tree rows",
+    "building",
+    "buildings",
+    "wood",
+    "woods",
+  ]);
+
+  reportUi.markerRenderPriority = function (category, kind) {
+    if (kind === "note") return 0;
+    var normalizedCategory = normalizeMarkerCategory(category);
+    if (crossingMarkerCategories.has(normalizedCategory)) return 6;
+    if (curbMarkerCategories.has(normalizedCategory)) return 5;
+    if (sidewalkMarkerCategories.has(normalizedCategory)) return 4;
+    if (coreMarkerCategories.has(normalizedCategory)) return 3;
+    if (adjacentMarkerCategories.has(normalizedCategory)) return 2;
+    return 1;
+  };
+
+  reportUi.markerRenderGroups = function () {
+    // MapLibre draws later layers above earlier ones, so return groups low-to-high.
+    return [
+      { id: "other", priority: 1 },
+      { id: "adjacent", priority: 2 },
+      { id: "other-core", priority: 3 },
+      { id: "sidewalks", priority: 4 },
+      { id: "curbs", priority: 5 },
+      { id: "crossings", priority: 6 },
+    ];
+  };
+
+  reportUi.markerZoomExpressions = function () {
+    return {
+      circleRadius: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        2,
+        7,
+        3.25,
+        11,
+        4.6,
+        15,
+        6,
+      ],
+      circleStrokeWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.75,
+        7,
+        1.15,
+        11,
+        1.6,
+        15,
+        2,
+      ],
+      iconSize: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.16,
+        7,
+        0.27,
+        11,
+        0.39,
+        15,
+        0.5,
+      ],
+      // Avoid square-looking SDF halos at overview zooms.
+      iconHaloWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0,
+        7,
+        0.5,
+        11,
+        1.6,
+        15,
+        2,
+      ],
+      highlightRadius: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        4,
+        7,
+        6,
+        11,
+        8,
+        15,
+        9,
+      ],
+      highlightStrokeWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        1,
+        7,
+        1.5,
+        11,
+        2,
+        15,
+        2.5,
+      ],
+    };
   };
 
   function markerShapePoints(shape) {
@@ -3618,10 +3834,9 @@ a:hover {
       }
 
       const markerSourceId = 'mm-interactive-markers';
-      const circleMarkerLayerId = 'mm-interactive-circle-markers';
-      const questMarkerLayerId = 'mm-interactive-quest-markers';
       const noteMarkerLayerId = 'mm-interactive-note-markers';
       const markerHighlightLayerId = 'mm-interactive-marker-highlight';
+      let markerInteractionLayerIds = [];
       const markerFeatures = {
         type: 'FeatureCollection',
         features: markers.map(function (marker, index) {
@@ -3643,6 +3858,7 @@ a:hover {
               kind: kind,
               color: color,
               shape: shape,
+              renderPriority: window.MappingMomentumReport.markerRenderPriority(category, kind),
               iconImage: window.MappingMomentumReport.markerIconName(shape)
             }
           };
@@ -3671,6 +3887,7 @@ a:hover {
           });
         }
         window.MappingMomentumReport.registerMarkerImages(map, markerFeatures);
+        const zoomExpressions = window.MappingMomentumReport.markerZoomExpressions();
 
         const highlightColor = getComputedStyle(document.documentElement)
           .getPropertyValue('--mm-accent').trim() || '#5f22c9';
@@ -3693,51 +3910,15 @@ a:hover {
             source: markerSourceId,
             paint: {
               'circle-color': 'rgba(0,0,0,0)',
-              'circle-radius': ['case', markerIsHighlighted(), 9, 0],
+              'circle-radius': zoomExpressions.highlightRadius,
               'circle-stroke-color': markerHighlightColor(),
-              'circle-stroke-width': ['case', markerIsHighlighted(), 2.5, 0]
+              'circle-stroke-width': zoomExpressions.highlightStrokeWidth,
+              'circle-stroke-opacity': ['case', markerIsHighlighted(), 1, 0]
             }
           });
         }
 
-        if (!map.getLayer(circleMarkerLayerId)) {
-          map.addLayer({
-            id: circleMarkerLayerId,
-            type: 'circle',
-            source: markerSourceId,
-            filter: ['all', ['!=', ['get', 'kind'], 'note'], ['==', ['get', 'shape'], 'circle']],
-            paint: {
-              'circle-color': ['get', 'color'],
-              'circle-radius': 6,
-              'circle-stroke-color': [
-                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
-              ],
-              'circle-stroke-width': 2
-            }
-          });
-        }
-
-        if (!map.getLayer(questMarkerLayerId)) {
-          map.addLayer({
-            id: questMarkerLayerId,
-            type: 'symbol',
-            source: markerSourceId,
-            filter: ['all', ['!=', ['get', 'kind'], 'note'], ['!=', ['get', 'shape'], 'circle']],
-            layout: {
-              'icon-image': ['get', 'iconImage'],
-              'icon-size': 0.5,
-              'icon-allow-overlap': true,
-              'icon-ignore-placement': true
-            },
-            paint: {
-              'icon-color': ['get', 'color'],
-              'icon-halo-color': [
-                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
-              ],
-              'icon-halo-width': 2
-            }
-          });
-        }
+        markerInteractionLayerIds = [];
 
         if (!map.getLayer(noteMarkerLayerId)) {
           map.addLayer({
@@ -3747,7 +3928,7 @@ a:hover {
             filter: ['==', ['get', 'kind'], 'note'],
             layout: {
               'icon-image': ['get', 'iconImage'],
-              'icon-size': 0.5,
+              'icon-size': zoomExpressions.iconSize,
               'icon-anchor': 'center',
               'icon-allow-overlap': true,
               'icon-ignore-placement': true
@@ -3757,10 +3938,69 @@ a:hover {
               'icon-halo-color': [
                 'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
               ],
-              'icon-halo-width': 2
+              'icon-halo-width': zoomExpressions.iconHaloWidth
             }
           });
         }
+        markerInteractionLayerIds.push(noteMarkerLayerId);
+
+        function markerLayerFilter(group, isCircle) {
+          const shapeFilter = isCircle
+            ? ['==', ['get', 'shape'], 'circle']
+            : ['!=', ['get', 'shape'], 'circle'];
+          return [
+            'all',
+            ['!=', ['get', 'kind'], 'note'],
+            ['==', ['get', 'renderPriority'], group.priority],
+            shapeFilter
+          ];
+        }
+
+        window.MappingMomentumReport.markerRenderGroups().forEach(function (group) {
+          const circleLayerId = 'mm-interactive-' + group.id + '-circle-markers';
+          const questLayerId = 'mm-interactive-' + group.id + '-quest-markers';
+
+          if (!map.getLayer(circleLayerId)) {
+            map.addLayer({
+              id: circleLayerId,
+              type: 'circle',
+              source: markerSourceId,
+              filter: markerLayerFilter(group, true),
+              paint: {
+                'circle-color': ['get', 'color'],
+                'circle-radius': zoomExpressions.circleRadius,
+                'circle-stroke-color': [
+                  'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+                ],
+                'circle-stroke-width': zoomExpressions.circleStrokeWidth
+              }
+            });
+          }
+          markerInteractionLayerIds.push(circleLayerId);
+
+          if (!map.getLayer(questLayerId)) {
+            map.addLayer({
+              id: questLayerId,
+              type: 'symbol',
+              source: markerSourceId,
+              filter: markerLayerFilter(group, false),
+              layout: {
+                'icon-image': ['get', 'iconImage'],
+                'icon-size': zoomExpressions.iconSize,
+                'icon-allow-overlap': true,
+                'icon-ignore-placement': true
+              },
+              paint: {
+                'icon-color': ['get', 'color'],
+                'icon-halo-color': [
+                  'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+                ],
+                'icon-halo-width': zoomExpressions.iconHaloWidth
+              }
+            });
+          }
+          markerInteractionLayerIds.push(questLayerId);
+        });
 
         if (hoveredMarkerFeatureId !== null) {
           map.setFeatureState(
@@ -3783,12 +4023,14 @@ a:hover {
       }
 
       function markerFeatureAt(point) {
-        const layers = [];
-        if (map.getLayer(circleMarkerLayerId)) layers.push(circleMarkerLayerId);
-        if (map.getLayer(questMarkerLayerId)) layers.push(questMarkerLayerId);
-        if (map.getLayer(noteMarkerLayerId)) layers.push(noteMarkerLayerId);
+        const layers = markerInteractionLayerIds.filter(function (layerId) {
+          return map.getLayer(layerId);
+        });
         if (layers.length === 0) return null;
         const features = map.queryRenderedFeatures(point, { layers: layers });
+        features.sort(function (left, right) {
+          return Number(right.properties.renderPriority) - Number(left.properties.renderPriority);
+        });
         return features.length > 0 ? features[0] : null;
       }
 

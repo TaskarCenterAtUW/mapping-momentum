@@ -289,7 +289,13 @@
     .breakdown-table td { padding: 0.35rem 0; vertical-align: middle; }
     .breakdown-table td:first-child { width: 38%; padding-right: 0.5rem; overflow-wrap: anywhere; }
     .bar-cell { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
-    .bar-track { height: 0.875rem; min-width: 2px; border-radius: 3px; }
+    .bar-track { display: block; width: 100%; height: 0.875rem; min-width: 2px; overflow: visible; }
+    .bar-track rect { fill: currentColor; }
+    .bar-track--contributors { color: #dc3545; }
+    .bar-track--quests { color: var(--mm-accent); }
+    .bar-track--features { color: #0d6efd; }
+    .bar-track--questions { color: #6f42c1; }
+    .bar-track--choices { color: #9d6fe8; }
     .bar-value { min-width: 2rem; text-align: right; font-variant-numeric: tabular-nums; }
     .photo-cell { width: 3.5rem; text-align: right; white-space: nowrap; }
     .no-data { color: var(--mm-muted); font-size: 0.875rem; padding: 0.5rem 0; font-style: italic; }
@@ -408,7 +414,7 @@
       .question-table td:first-child { width: 72%; }
       .page-header { padding: 1rem; }
     }
-/**
+    /**
  * Shared report shell inspired by the Quest Definition Creator.
  *
  * @format
@@ -1899,7 +1905,8 @@ a:hover {
   *::after {
     transition-duration: 0.01ms !important;
   }
-}  </style>
+}
+  </style>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -2053,8 +2060,8 @@ a:hover {
           <table class="breakdown-table" aria-label="Contributors breakdown" data-contributor-table>
             <thead><tr><th>Contributor</th><th>Count</th><th class="photo-cell">Photos</th></tr></thead>
             <tbody>
-            <tr data-contributor-user="Participant 1"><td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 1">Participant 1</button></td><td><div class="bar-cell"><span class="bar-track" style="background:#dc3545;width:100.0%"></span><strong class="bar-value">4</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
-            <tr data-contributor-user="Participant 2"><td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 2">Participant 2</button></td><td><div class="bar-cell"><span class="bar-track" style="background:#dc3545;width:25.0%"></span><strong class="bar-value">1</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
+            <tr data-contributor-user="Participant 1"><td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 1">Participant 1</button></td><td><div class="bar-cell"><svg class="bar-track bar-track--contributors" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">4</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
+            <tr data-contributor-user="Participant 2"><td><button class="contributor-map-button" type="button" aria-label="Show map contributions by Participant 2">Participant 2</button></td><td><div class="bar-cell"><svg class="bar-track bar-track--contributors" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="25.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
             </tbody>
           </table>
           <table class="sr-only">
@@ -2077,9 +2084,9 @@ a:hover {
           <table class="breakdown-table" aria-label="Quest types breakdown">
             <thead><tr><th>Category</th><th>Count</th><th class="photo-cell">Photos</th></tr></thead>
             <tbody>
-            <tr><td>Crossings</td><td><div class="bar-cell"><span class="bar-track" style="background:var(--mm-accent);width:100.0%"></span><strong class="bar-value">3</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
-            <tr><td>Bus Stops</td><td><div class="bar-cell"><span class="bar-track" style="background:var(--mm-accent);width:33.33333333333333%"></span><strong class="bar-value">1</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
-            <tr><td>Sidewalks</td><td><div class="bar-cell"><span class="bar-track" style="background:var(--mm-accent);width:33.33333333333333%"></span><strong class="bar-value">1</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
+            <tr><td>Crossings</td><td><div class="bar-cell"><svg class="bar-track bar-track--quests" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">3</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
+            <tr><td>Bus Stops</td><td><div class="bar-cell"><svg class="bar-track bar-track--quests" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="33.33333333333333" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
+            <tr><td>Sidewalks</td><td><div class="bar-cell"><svg class="bar-track bar-track--quests" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="33.33333333333333" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td><td class="photo-cell"><span class="muted">—</span></td></tr>
             </tbody>
           </table>
           <table class="sr-only">
@@ -2116,29 +2123,29 @@ a:hover {
           <table class="question-table">
             <thead><tr><th>Question</th><th class="question-tag">Tag</th><th class="question-count">Times answered</th></tr></thead>
             <tbody>
-            <tr class="question-row"><td>Are audible cues present at the crossing near the stop?</td><td class="question-tag">ext:bus_stop_audible_cues</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Are audible cues present at the crossing near the stop?</td><td class="question-tag">ext:bus_stop_audible_cues</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:bus_stop_audible_cues"></div></td></tr>
-            <tr class="question-row"><td>Is Braille or tactile signage present?</td><td class="question-tag">ext:bus_stop_braille_signage</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is Braille or tactile signage present?</td><td class="question-tag">ext:bus_stop_braille_signage</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:bus_stop_braille_signage"></div></td></tr>
-            <tr class="question-row"><td>In your opinion, are there clear yielding cues for cyclists?</td><td class="question-tag">ext:bus_stop_cyclist_yielding_cues</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>In your opinion, are there clear yielding cues for cyclists?</td><td class="question-tag">ext:bus_stop_cyclist_yielding_cues</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:bus_stop_cyclist_yielding_cues"></div></td></tr>
-            <tr class="question-row"><td>Is there a marked pedestrian path to the stop?</td><td class="question-tag">ext:bus_stop_marked_ped_path</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is there a marked pedestrian path to the stop?</td><td class="question-tag">ext:bus_stop_marked_ped_path</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:bus_stop_marked_ped_path"></div></td></tr>
-            <tr class="question-row"><td>Is signage clear and readable from the sidewalk?</td><td class="question-tag">ext:bus_stop_signage_readable</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is signage clear and readable from the sidewalk?</td><td class="question-tag">ext:bus_stop_signage_readable</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:bus_stop_signage_readable"></div></td></tr>
-            <tr class="question-row"><td>What is the surface condition of the boarding area?</td><td class="question-tag">ext:bus_stop_surface_condition</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Good</td><td class="choice-value">good</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>What is the surface condition of the boarding area?</td><td class="question-tag">ext:bus_stop_surface_condition</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Good</td><td class="choice-value">good</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:bus_stop_surface_condition"></div></td></tr>
-            <tr class="question-row"><td>Is tactile guidance present?</td><td class="question-tag">ext:bus_stop_tactile_guidance</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is tactile guidance present?</td><td class="question-tag">ext:bus_stop_tactile_guidance</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:bus_stop_tactile_guidance"></div></td></tr>
-            <tr class="question-row"><td>Is the boarding area size sufficient for wheelchair turning?</td><td class="question-tag">ext:bus_stop_wheelchair_turning_space</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is the boarding area size sufficient for wheelchair turning?</td><td class="question-tag">ext:bus_stop_wheelchair_turning_space</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:bus_stop_wheelchair_turning_space"></div></td></tr>
             </tbody>
           </table>
@@ -2153,22 +2160,22 @@ a:hover {
           <table class="question-table">
             <thead><tr><th>Question</th><th class="question-tag">Tag</th><th class="question-count">Times answered</th></tr></thead>
             <tbody>
-            <tr class="question-row"><td>Is an audible signal present?</td><td class="question-tag">ext:crossing_audible_signal_present</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:66.66666666666666%"></span><strong class="bar-value">2</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">2</strong></div></td></tr>
+            <tr class="question-row"><td>Is an audible signal present?</td><td class="question-tag">ext:crossing_audible_signal_present</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="66.66666666666666" height="14" rx="3"></rect></svg><strong class="bar-value">2</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">2</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:crossing_audible_signal_present"></div></td></tr>
-            <tr class="question-row"><td>Is a pedestrian signal present?</td><td class="question-tag">ext:crossing_ped_signal_present</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:66.66666666666666%"></span><strong class="bar-value">2</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">2</strong></div></td></tr>
+            <tr class="question-row"><td>Is a pedestrian signal present?</td><td class="question-tag">ext:crossing_ped_signal_present</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="66.66666666666666" height="14" rx="3"></rect></svg><strong class="bar-value">2</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">2</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:crossing_ped_signal_present"></div></td></tr>
-            <tr class="question-row"><td>Is the timing sufficient to cross?</td><td class="question-tag">ext:crossing_timing_sufficient</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:66.66666666666666%"></span><strong class="bar-value">2</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:50.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Unclear</td><td class="choice-value">unclear</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:50.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is the timing sufficient to cross?</td><td class="question-tag">ext:crossing_timing_sufficient</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="66.66666666666666" height="14" rx="3"></rect></svg><strong class="bar-value">2</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="50.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Unclear</td><td class="choice-value">unclear</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="50.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:crossing_timing_sufficient"></div></td></tr>
-            <tr class="question-row"><td>What is the perceived traffic speed?</td><td class="question-tag">ext:crossing_traffic_speed_perception</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:66.66666666666666%"></span><strong class="bar-value">2</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">High</td><td class="choice-value">high</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:50.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Medium</td><td class="choice-value">medium</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:50.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>What is the perceived traffic speed?</td><td class="question-tag">ext:crossing_traffic_speed_perception</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="66.66666666666666" height="14" rx="3"></rect></svg><strong class="bar-value">2</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">High</td><td class="choice-value">high</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="50.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Medium</td><td class="choice-value">medium</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="50.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:crossing_traffic_speed_perception"></div></td></tr>
-            <tr class="question-row"><td>Does vehicle traffic yield to pedestrians?</td><td class="question-tag">ext:crossing_vehicle_yielding</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">3</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">3</strong></div></td></tr>
+            <tr class="question-row"><td>Does vehicle traffic yield to pedestrians?</td><td class="question-tag">ext:crossing_vehicle_yielding</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">3</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">No</td><td class="choice-value">no</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">3</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:crossing_vehicle_yielding"></div></td></tr>
             </tbody>
           </table>
@@ -2183,29 +2190,29 @@ a:hover {
           <table class="question-table">
             <thead><tr><th>Question</th><th class="question-tag">Tag</th><th class="question-count">Times answered</th></tr></thead>
             <tbody>
-            <tr class="question-row"><td>Is the clear width sufficient?</td><td class="question-tag">ext:sidewalk_clear_width_sufficient</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is the clear width sufficient?</td><td class="question-tag">ext:sidewalk_clear_width_sufficient</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:sidewalk_clear_width_sufficient"></div></td></tr>
-            <tr class="question-row"><td>Is continuity maintained along the sidewalk?</td><td class="question-tag">ext:sidewalk_continuity_maintained</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is continuity maintained along the sidewalk?</td><td class="question-tag">ext:sidewalk_continuity_maintained</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:sidewalk_continuity_maintained"></div></td></tr>
-            <tr class="question-row"><td>Is the sidewalk continuous?</td><td class="question-tag">ext:sidewalk_continuous</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is the sidewalk continuous?</td><td class="question-tag">ext:sidewalk_continuous</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:sidewalk_continuous"></div></td></tr>
-            <tr class="question-row"><td>In your opinion, is the cross-slope acceptable?</td><td class="question-tag">ext:sidewalk_cross_slope_acceptability</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>In your opinion, is the cross-slope acceptable?</td><td class="question-tag">ext:sidewalk_cross_slope_acceptability</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:sidewalk_cross_slope_acceptability"></div></td></tr>
-            <tr class="question-row"><td>Are there hazards users encounter that affect navigation?</td><td class="question-tag">ext:sidewalk_navigation_hazards</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Are there hazards users encounter that affect navigation?</td><td class="question-tag">ext:sidewalk_navigation_hazards</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:sidewalk_navigation_hazards"></div></td></tr>
-            <tr class="question-row"><td>What type of obstructions are present?</td><td class="question-tag">ext:sidewalk_obstruction_type</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Permanent</td><td class="choice-value">permanent</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>What type of obstructions are present?</td><td class="question-tag">ext:sidewalk_obstruction_type</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Permanent</td><td class="choice-value">permanent</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:sidewalk_obstruction_type"></div></td></tr>
-            <tr class="question-row"><td>Is there a vertical lip or slope change?</td><td class="question-tag">ext:sidewalk_vertical_lip</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is there a vertical lip or slope change?</td><td class="question-tag">ext:sidewalk_vertical_lip</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:sidewalk_vertical_lip"></div></td></tr>
-            <tr class="question-row"><td>Is there room for wheelchairs to navigate the sidewalk?</td><td class="question-tag">ext:sidewalk_wheelchair_navigable</td><td class="question-count"><div class="bar-cell"><span class="bar-track" style="background:#6f42c1;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
-            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><span class="bar-track" style="background:#9d6fe8;width:100.0%"></span><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="question-row"><td>Is there room for wheelchairs to navigate the sidewalk?</td><td class="question-tag">ext:sidewalk_wheelchair_navigable</td><td class="question-count"><div class="bar-cell"><svg class="bar-track bar-track--questions" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
+            <tr class="choice-row"><td class="choice-label">Yes</td><td class="choice-value">yes</td><td><div class="bar-cell"><svg class="bar-track bar-track--choices" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100.0" height="14" rx="3"></rect></svg><strong class="bar-value">1</strong></div></td></tr>
             <tr class="sr-only"><td colspan="3"><div class="q-gallery" data-tag="ext:sidewalk_wheelchair_navigable"></div></td></tr>
             </tbody>
           </table>
@@ -2222,7 +2229,7 @@ a:hover {
     <span aria-hidden="true">•</span>
     <a href="https://taskarcenteratuw.github.io/tcat-wiki/workspaces/mapping-momentum/user-manual/" target="_blank" rel="noopener noreferrer">User Manual</a>
     <span aria-hidden="true">•</span>
-    <span>Mapping Momentum v1.12.0</span>
+    <span>Mapping Momentum v1.13.0</span>
   </footer>
 
   <dialog id="photo-modal" aria-label="Photo gallery">
@@ -2517,6 +2524,10 @@ a:hover {
 
     Array.from(categories.entries())
       .sort(function (left, right) {
+        var priorityDifference =
+          reportUi.markerRenderPriority(right[0], "quest") -
+          reportUi.markerRenderPriority(left[0], "quest");
+        if (priorityDifference !== 0) return priorityDifference;
         return left[1].localeCompare(right[1]);
       })
       .forEach(function (entry) {
@@ -2537,6 +2548,214 @@ a:hover {
 
   reportUi.markerIconName = function (shape) {
     return "mm-report-marker-" + shape;
+  };
+
+  // Unknown and custom categories fall into the "other" tier.
+  function normalizeMarkerCategory(category) {
+    return typeof category === "string"
+      ? category.trim().toLowerCase().replace(/[\s_-]+/g, " ")
+      : "";
+  }
+
+  var crossingMarkerCategories = new Set(["crossing", "crossings"]);
+  var curbMarkerCategories = new Set([
+    "curb",
+    "curbs",
+    "kerb",
+    "kerbs",
+    "generic curb",
+    "generic curbs",
+    "generic kerb",
+    "generic kerbs",
+    "raised curb",
+    "raised curbs",
+    "raised kerb",
+    "raised kerbs",
+    "rolled curb",
+    "rolled curbs",
+    "rolled kerb",
+    "rolled kerbs",
+    "curb ramp",
+    "curb ramps",
+    "kerb ramp",
+    "kerb ramps",
+    "flush curb",
+    "flush curbs",
+    "flush kerb",
+    "flush kerbs",
+  ]);
+  var sidewalkMarkerCategories = new Set(["sidewalk", "sidewalks"]);
+  var coreMarkerCategories = new Set([
+    "bare node",
+    "bare nodes",
+    "footway",
+    "footways",
+    "traffic island",
+    "traffic islands",
+    "steps",
+    "living street",
+    "living streets",
+    "pedestrian road",
+    "pedestrian roads",
+    "motor vehicle road",
+    "motor vehicle roads",
+    "road",
+    "roads",
+    "primary street",
+    "primary streets",
+    "secondary street",
+    "secondary streets",
+    "tertiary street",
+    "tertiary streets",
+    "residential street",
+    "residential streets",
+    "service road",
+    "service roads",
+    "driveway",
+    "driveways",
+    "alley",
+    "alleys",
+    "parking aisle",
+    "parking aisles",
+    "unclassified road",
+    "unclassified roads",
+    "trunk road",
+    "trunk roads",
+    "pedestrian zone",
+    "pedestrian zones",
+  ]);
+  var adjacentMarkerCategories = new Set([
+    "power pole",
+    "power poles",
+    "fire hydrant",
+    "fire hydrants",
+    "bench",
+    "benches",
+    "bollard",
+    "bollards",
+    "manhole",
+    "manholes",
+    "street lamp",
+    "street lamps",
+    "waste basket",
+    "waste baskets",
+    "tree",
+    "trees",
+    "fence",
+    "fences",
+    "tree row",
+    "tree rows",
+    "building",
+    "buildings",
+    "wood",
+    "woods",
+  ]);
+
+  reportUi.markerRenderPriority = function (category, kind) {
+    if (kind === "note") return 0;
+    var normalizedCategory = normalizeMarkerCategory(category);
+    if (crossingMarkerCategories.has(normalizedCategory)) return 6;
+    if (curbMarkerCategories.has(normalizedCategory)) return 5;
+    if (sidewalkMarkerCategories.has(normalizedCategory)) return 4;
+    if (coreMarkerCategories.has(normalizedCategory)) return 3;
+    if (adjacentMarkerCategories.has(normalizedCategory)) return 2;
+    return 1;
+  };
+
+  reportUi.markerRenderGroups = function () {
+    // MapLibre draws later layers above earlier ones, so return groups low-to-high.
+    return [
+      { id: "other", priority: 1 },
+      { id: "adjacent", priority: 2 },
+      { id: "other-core", priority: 3 },
+      { id: "sidewalks", priority: 4 },
+      { id: "curbs", priority: 5 },
+      { id: "crossings", priority: 6 },
+    ];
+  };
+
+  reportUi.markerZoomExpressions = function () {
+    return {
+      circleRadius: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        2,
+        7,
+        3.25,
+        11,
+        4.6,
+        15,
+        6,
+      ],
+      circleStrokeWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.75,
+        7,
+        1.15,
+        11,
+        1.6,
+        15,
+        2,
+      ],
+      iconSize: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.16,
+        7,
+        0.27,
+        11,
+        0.39,
+        15,
+        0.5,
+      ],
+      // Avoid square-looking SDF halos at overview zooms.
+      iconHaloWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0,
+        7,
+        0.5,
+        11,
+        1.6,
+        15,
+        2,
+      ],
+      highlightRadius: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        4,
+        7,
+        6,
+        11,
+        8,
+        15,
+        9,
+      ],
+      highlightStrokeWidth: [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        1,
+        7,
+        1.5,
+        11,
+        2,
+        15,
+        2.5,
+      ],
+    };
   };
 
   function markerShapePoints(shape) {
@@ -2714,10 +2933,9 @@ a:hover {
     var map, activeGeomLayerId = null, activeGeom = null;
     var activeMarkerPopup = null;
     var markerSourceId = 'mm-interactive-markers';
-    var circleMarkerLayerId = 'mm-interactive-circle-markers';
-    var questMarkerLayerId = 'mm-interactive-quest-markers';
     var noteMarkerLayerId = 'mm-interactive-note-markers';
     var markerHighlightLayerId = 'mm-interactive-marker-highlight';
+    var markerInteractionLayerIds = [];
     var hoveredMarkerFeatureId = null;
     var focusedMarkerFeatureId = null;
     var selectedContributorFeatureIds = [];
@@ -2759,6 +2977,7 @@ a:hover {
               kind: kind,
               color: color,
               shape: shape,
+              renderPriority: window.MappingMomentumReport.markerRenderPriority(category, kind),
               iconImage: window.MappingMomentumReport.markerIconName(shape)
             }
           };
@@ -2784,6 +3003,7 @@ a:hover {
         });
       }
       window.MappingMomentumReport.registerMarkerImages(map, markerFeatures);
+      var zoomExpressions = window.MappingMomentumReport.markerZoomExpressions();
 
       var highlightColor = getComputedStyle(document.documentElement)
         .getPropertyValue('--mm-accent').trim() || '#5f22c9';
@@ -2806,51 +3026,15 @@ a:hover {
           source: markerSourceId,
           paint: {
             'circle-color': 'rgba(0,0,0,0)',
-            'circle-radius': ['case', markerIsHighlighted(), 9, 0],
+            'circle-radius': zoomExpressions.highlightRadius,
             'circle-stroke-color': markerHighlightColor(),
-            'circle-stroke-width': ['case', markerIsHighlighted(), 2.5, 0]
+            'circle-stroke-width': zoomExpressions.highlightStrokeWidth,
+            'circle-stroke-opacity': ['case', markerIsHighlighted(), 1, 0]
           }
         });
       }
 
-      if (!map.getLayer(circleMarkerLayerId)) {
-        map.addLayer({
-          id: circleMarkerLayerId,
-          type: 'circle',
-          source: markerSourceId,
-          filter: ['all', ['!=', ['get', 'kind'], 'note'], ['==', ['get', 'shape'], 'circle']],
-          paint: {
-            'circle-color': ['get', 'color'],
-            'circle-radius': 6,
-            'circle-stroke-color': [
-              'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
-            ],
-            'circle-stroke-width': 2
-          }
-        });
-      }
-
-      if (!map.getLayer(questMarkerLayerId)) {
-        map.addLayer({
-          id: questMarkerLayerId,
-          type: 'symbol',
-          source: markerSourceId,
-          filter: ['all', ['!=', ['get', 'kind'], 'note'], ['!=', ['get', 'shape'], 'circle']],
-          layout: {
-            'icon-image': ['get', 'iconImage'],
-            'icon-size': 0.5,
-            'icon-allow-overlap': true,
-            'icon-ignore-placement': true
-          },
-          paint: {
-            'icon-color': ['get', 'color'],
-            'icon-halo-color': [
-              'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
-            ],
-            'icon-halo-width': 2
-          }
-        });
-      }
+      markerInteractionLayerIds = [];
 
       if (!map.getLayer(noteMarkerLayerId)) {
         map.addLayer({
@@ -2860,7 +3044,7 @@ a:hover {
           filter: ['==', ['get', 'kind'], 'note'],
           layout: {
             'icon-image': ['get', 'iconImage'],
-            'icon-size': 0.5,
+            'icon-size': zoomExpressions.iconSize,
             'icon-anchor': 'center',
             'icon-allow-overlap': true,
             'icon-ignore-placement': true
@@ -2870,10 +3054,69 @@ a:hover {
             'icon-halo-color': [
               'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
             ],
-            'icon-halo-width': 2
+            'icon-halo-width': zoomExpressions.iconHaloWidth
           }
         });
       }
+      markerInteractionLayerIds.push(noteMarkerLayerId);
+
+      function markerLayerFilter(group, isCircle) {
+        var shapeFilter = isCircle
+          ? ['==', ['get', 'shape'], 'circle']
+          : ['!=', ['get', 'shape'], 'circle'];
+        return [
+          'all',
+          ['!=', ['get', 'kind'], 'note'],
+          ['==', ['get', 'renderPriority'], group.priority],
+          shapeFilter
+        ];
+      }
+
+      window.MappingMomentumReport.markerRenderGroups().forEach(function (group) {
+        var circleLayerId = 'mm-interactive-' + group.id + '-circle-markers';
+        var questLayerId = 'mm-interactive-' + group.id + '-quest-markers';
+
+        if (!map.getLayer(circleLayerId)) {
+          map.addLayer({
+            id: circleLayerId,
+            type: 'circle',
+            source: markerSourceId,
+            filter: markerLayerFilter(group, true),
+            paint: {
+              'circle-color': ['get', 'color'],
+              'circle-radius': zoomExpressions.circleRadius,
+              'circle-stroke-color': [
+                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+              ],
+              'circle-stroke-width': zoomExpressions.circleStrokeWidth
+            }
+          });
+        }
+        markerInteractionLayerIds.push(circleLayerId);
+
+        if (!map.getLayer(questLayerId)) {
+          map.addLayer({
+            id: questLayerId,
+            type: 'symbol',
+            source: markerSourceId,
+            filter: markerLayerFilter(group, false),
+            layout: {
+              'icon-image': ['get', 'iconImage'],
+              'icon-size': zoomExpressions.iconSize,
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true
+            },
+            paint: {
+              'icon-color': ['get', 'color'],
+              'icon-halo-color': [
+                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+              ],
+              'icon-halo-width': zoomExpressions.iconHaloWidth
+            }
+          });
+        }
+        markerInteractionLayerIds.push(questLayerId);
+      });
 
       if (hoveredMarkerFeatureId !== null) {
         map.setFeatureState(
@@ -2902,12 +3145,14 @@ a:hover {
     }
 
     function markerFeatureAt(point) {
-      var layers = [];
-      if (map.getLayer(circleMarkerLayerId)) layers.push(circleMarkerLayerId);
-      if (map.getLayer(questMarkerLayerId)) layers.push(questMarkerLayerId);
-      if (map.getLayer(noteMarkerLayerId)) layers.push(noteMarkerLayerId);
+      var layers = markerInteractionLayerIds.filter(function (layerId) {
+        return map.getLayer(layerId);
+      });
       if (layers.length === 0) return null;
       var features = map.queryRenderedFeatures(point, { layers: layers });
+      features.sort(function (left, right) {
+        return Number(right.properties.renderPriority) - Number(left.properties.renderPriority);
+      });
       return features.length > 0 ? features[0] : null;
     }
 
