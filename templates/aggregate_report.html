@@ -599,10 +599,9 @@
       }
 
       const markerSourceId = 'mm-interactive-markers';
-      const circleMarkerLayerId = 'mm-interactive-circle-markers';
-      const questMarkerLayerId = 'mm-interactive-quest-markers';
       const noteMarkerLayerId = 'mm-interactive-note-markers';
       const markerHighlightLayerId = 'mm-interactive-marker-highlight';
+      let markerInteractionLayerIds = [];
       const markerFeatures = {
         type: 'FeatureCollection',
         features: markers.map(function (marker, index) {
@@ -624,6 +623,7 @@
               kind: kind,
               color: color,
               shape: shape,
+              renderPriority: window.MappingMomentumReport.markerRenderPriority(category, kind),
               iconImage: window.MappingMomentumReport.markerIconName(shape)
             }
           };
@@ -652,6 +652,7 @@
           });
         }
         window.MappingMomentumReport.registerMarkerImages(map, markerFeatures);
+        const zoomExpressions = window.MappingMomentumReport.markerZoomExpressions();
 
         const highlightColor = getComputedStyle(document.documentElement)
           .getPropertyValue('--mm-accent').trim() || '#5f22c9';
@@ -674,51 +675,15 @@
             source: markerSourceId,
             paint: {
               'circle-color': 'rgba(0,0,0,0)',
-              'circle-radius': ['case', markerIsHighlighted(), 9, 0],
+              'circle-radius': zoomExpressions.highlightRadius,
               'circle-stroke-color': markerHighlightColor(),
-              'circle-stroke-width': ['case', markerIsHighlighted(), 2.5, 0]
+              'circle-stroke-width': zoomExpressions.highlightStrokeWidth,
+              'circle-stroke-opacity': ['case', markerIsHighlighted(), 1, 0]
             }
           });
         }
 
-        if (!map.getLayer(circleMarkerLayerId)) {
-          map.addLayer({
-            id: circleMarkerLayerId,
-            type: 'circle',
-            source: markerSourceId,
-            filter: ['all', ['!=', ['get', 'kind'], 'note'], ['==', ['get', 'shape'], 'circle']],
-            paint: {
-              'circle-color': ['get', 'color'],
-              'circle-radius': 6,
-              'circle-stroke-color': [
-                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
-              ],
-              'circle-stroke-width': 2
-            }
-          });
-        }
-
-        if (!map.getLayer(questMarkerLayerId)) {
-          map.addLayer({
-            id: questMarkerLayerId,
-            type: 'symbol',
-            source: markerSourceId,
-            filter: ['all', ['!=', ['get', 'kind'], 'note'], ['!=', ['get', 'shape'], 'circle']],
-            layout: {
-              'icon-image': ['get', 'iconImage'],
-              'icon-size': 0.5,
-              'icon-allow-overlap': true,
-              'icon-ignore-placement': true
-            },
-            paint: {
-              'icon-color': ['get', 'color'],
-              'icon-halo-color': [
-                'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
-              ],
-              'icon-halo-width': 2
-            }
-          });
-        }
+        markerInteractionLayerIds = [];
 
         if (!map.getLayer(noteMarkerLayerId)) {
           map.addLayer({
@@ -728,7 +693,7 @@
             filter: ['==', ['get', 'kind'], 'note'],
             layout: {
               'icon-image': ['get', 'iconImage'],
-              'icon-size': 0.5,
+              'icon-size': zoomExpressions.iconSize,
               'icon-anchor': 'center',
               'icon-allow-overlap': true,
               'icon-ignore-placement': true
@@ -738,10 +703,69 @@
               'icon-halo-color': [
                 'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
               ],
-              'icon-halo-width': 2
+              'icon-halo-width': zoomExpressions.iconHaloWidth
             }
           });
         }
+        markerInteractionLayerIds.push(noteMarkerLayerId);
+
+        function markerLayerFilter(group, isCircle) {
+          const shapeFilter = isCircle
+            ? ['==', ['get', 'shape'], 'circle']
+            : ['!=', ['get', 'shape'], 'circle'];
+          return [
+            'all',
+            ['!=', ['get', 'kind'], 'note'],
+            ['==', ['get', 'renderPriority'], group.priority],
+            shapeFilter
+          ];
+        }
+
+        window.MappingMomentumReport.markerRenderGroups().forEach(function (group) {
+          const circleLayerId = 'mm-interactive-' + group.id + '-circle-markers';
+          const questLayerId = 'mm-interactive-' + group.id + '-quest-markers';
+
+          if (!map.getLayer(circleLayerId)) {
+            map.addLayer({
+              id: circleLayerId,
+              type: 'circle',
+              source: markerSourceId,
+              filter: markerLayerFilter(group, true),
+              paint: {
+                'circle-color': ['get', 'color'],
+                'circle-radius': zoomExpressions.circleRadius,
+                'circle-stroke-color': [
+                  'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+                ],
+                'circle-stroke-width': zoomExpressions.circleStrokeWidth
+              }
+            });
+          }
+          markerInteractionLayerIds.push(circleLayerId);
+
+          if (!map.getLayer(questLayerId)) {
+            map.addLayer({
+              id: questLayerId,
+              type: 'symbol',
+              source: markerSourceId,
+              filter: markerLayerFilter(group, false),
+              layout: {
+                'icon-image': ['get', 'iconImage'],
+                'icon-size': zoomExpressions.iconSize,
+                'icon-allow-overlap': true,
+                'icon-ignore-placement': true
+              },
+              paint: {
+                'icon-color': ['get', 'color'],
+                'icon-halo-color': [
+                  'case', markerIsHighlighted(), markerHighlightColor(), 'rgba(255,255,255,0.95)'
+                ],
+                'icon-halo-width': zoomExpressions.iconHaloWidth
+              }
+            });
+          }
+          markerInteractionLayerIds.push(questLayerId);
+        });
 
         if (hoveredMarkerFeatureId !== null) {
           map.setFeatureState(
@@ -764,12 +788,14 @@
       }
 
       function markerFeatureAt(point) {
-        const layers = [];
-        if (map.getLayer(circleMarkerLayerId)) layers.push(circleMarkerLayerId);
-        if (map.getLayer(questMarkerLayerId)) layers.push(questMarkerLayerId);
-        if (map.getLayer(noteMarkerLayerId)) layers.push(noteMarkerLayerId);
+        const layers = markerInteractionLayerIds.filter(function (layerId) {
+          return map.getLayer(layerId);
+        });
         if (layers.length === 0) return null;
         const features = map.queryRenderedFeatures(point, { layers: layers });
+        features.sort(function (left, right) {
+          return Number(right.properties.renderPriority) - Number(left.properties.renderPriority);
+        });
         return features.length > 0 ? features[0] : null;
       }
 

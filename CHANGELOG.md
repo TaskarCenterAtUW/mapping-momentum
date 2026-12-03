@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- Prioritized map markers by OpenSidewalks entity type
+- Scaled icons by zoom to reduce overlap
 - Updated agent skills to specify default page size targets
 
 ## [v1.12.0] - 2026-11-30

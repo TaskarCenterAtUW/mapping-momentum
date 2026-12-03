@@ -572,6 +572,33 @@ def test_aggregate_report_markers_use_maplibre_layers_and_open_popups(
     assert "coordinates: [marker.lon, marker.lat]" in html
     assert "type: 'circle'" in html
     assert "type: 'symbol'" in html
+    assert (
+        "renderPriority: window.MappingMomentumReport."
+        "markerRenderPriority(category, kind)"
+        in html
+    )
+    assert "markerLayerFilter(group, true)" in html
+    assert "markerLayerFilter(group, false)" in html
+    assert "markerInteractionLayerIds.push(noteMarkerLayerId)" in html
+    assert "features.sort(function (left, right)" in html
+    assert "'circle-radius': zoomExpressions.highlightRadius" in html
+    assert "'circle-stroke-opacity': ['case', markerIsHighlighted(), 1, 0]" in html
+    assert "zoomExpressions.circleRadius" in html
+    assert "zoomExpressions.iconSize" in html
+    assert "'icon-halo-width': zoomExpressions.iconHaloWidth" in html
+    normalized_html = " ".join(html.split())
+    assert (
+        'iconHaloWidth: [ "interpolate", ["linear"], ["zoom"], 3, 0, 7, 0.5, '
+        '11, 1.6, 15, 2, ],'
+    ) in normalized_html
+    assert re.findall(r'\{ id: "([^"]+)", priority: (\d+) \}', html) == [
+        ("other", "1"),
+        ("adjacent", "2"),
+        ("other-core", "3"),
+        ("sidewalks", "4"),
+        ("curbs", "5"),
+        ("crossings", "6"),
+    ]
     assert "map.on('style.load', function () {" in html
     assert "addMarkerLayers();" in html
     circle_stroke_color = re.search(r"'circle-stroke-color':\s*(\[[^\]]+\])", html)
@@ -674,6 +701,12 @@ def test_aggregate_report_map_legend_is_keyboard_scrollable(
         'aria-label="Map symbols" tabindex="0"></ul>'
     ) in html
     assert ".map-legend-items:focus-visible" in html
+    assert 'markerRenderPriority(right[0], "quest")' in html
+    assert 'markerRenderPriority(left[0], "quest")' in html
+    assert "return left[1].localeCompare(right[1]);" in html
+    assert html.index("Array.from(categories.entries())") < html.index(
+        'if (hasNotes) appendItem("Notes"'
+    )
 
 
 @pytest.mark.parametrize(
