@@ -186,7 +186,7 @@ def test_generate_all_uses_sibling_versioned_output_roots(
         assert arguments[output_index] == str(full_root)
     assert anonymized_roots == [(full_root, anonymized_root)] * len(configs)
     assert anonymized_event_ids == ["first-event", "second-event"]
-    assert aggregate_output_roots == [full_root / "events"] * 2
+    assert aggregate_output_roots == [full_root] * 2
     assert aggregate_calls == [
         (
             [
@@ -211,13 +211,13 @@ def test_generate_all_uses_sibling_versioned_output_roots(
         (
             {"title": "SAMPLE Aggregate Contribution Report"},
             "<html></html>",
-            full_root / "events",
+            full_root,
             "sample",
         ),
         (
             {"title": "All Events Aggregate Contribution Report"},
             "<html></html>",
-            full_root / "events",
+            full_root,
             "all",
         ),
     ]
@@ -379,7 +379,7 @@ def test_explicit_aggregate_configs_preserve_report_order(
     ) -> None:
         assert stats == {"events": [], "title": "Custom Aggregate"}
         assert html == "<html></html>"
-        assert output_root == full_root / "events"
+        assert output_root == full_root
         written_ids.append(report_id)
 
     monkeypatch.setattr(
@@ -399,6 +399,65 @@ def test_explicit_aggregate_configs_preserve_report_order(
     ) == ["custom"]
     assert calls == [(report_paths, "Custom Aggregate")]
     assert written_ids == ["custom"]
+
+
+def test_anonymized_aggregates_use_root_level_output_paths(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Read aggregate stats and write reports from their versioned roots."""
+    full_root = tmp_path / "full"
+    anonymized_root = tmp_path / "anonymized"
+    stats_path = full_root / "aggregates" / "custom" / "stats.json"
+    stats_path.parent.mkdir(parents=True)
+    stats_path.write_text(
+        json.dumps({"events": [], "title": "Custom Aggregate"}),
+        encoding="utf-8",
+    )
+
+    def anonymize_stats(stats: dict[str, Any]) -> dict[str, Any]:
+        assert stats == {"events": [], "title": "Custom Aggregate"}
+        return {**stats, "anonymized": True}
+
+    def render_aggregate_report(stats: dict[str, Any]) -> str:
+        assert stats == {
+            "events": [],
+            "title": "Custom Aggregate",
+            "anonymized": True,
+        }
+        return "<html></html>"
+
+    written: list[tuple[Path, str]] = []
+
+    def write_aggregate_report(
+        stats: dict[str, Any],
+        html: str,
+        output_root: Path,
+        report_id: str,
+    ) -> None:
+        assert stats["anonymized"] is True
+        assert report_id == "custom"
+        written.append((output_root, html))
+
+    monkeypatch.setattr(generate_all, "anonymize_stats", anonymize_stats)
+    monkeypatch.setattr(
+        generate_all,
+        "render_aggregate_report",
+        render_aggregate_report,
+    )
+    monkeypatch.setattr(
+        generate_all,
+        "write_aggregate_report",
+        write_aggregate_report,
+    )
+
+    generate_all._render_anonymized_aggregates(  # type: ignore[reportPrivateUsage]
+        ["custom"],
+        full_root,
+        anonymized_root,
+    )
+
+    assert written == [(anonymized_root, "<html></html>")]
 
 
 def test_aggregate_config_rejects_missing_or_unpublished_events(

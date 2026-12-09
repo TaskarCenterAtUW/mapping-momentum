@@ -365,15 +365,15 @@ def test_prepare_publication_index_uses_explicit_aggregates_and_omits_golden_sam
         )
     _write_anonymized_report(
         anonymized_root,
-        "events/aggregates/nda/index.html",
+        "aggregates/nda/index.html",
     )
     _write_anonymized_report(
         anonymized_root,
-        "events/aggregates/older/index.html",
+        "aggregates/older/index.html",
     )
     _write_anonymized_report(
         anonymized_root,
-        "events/aggregates/hidden/index.html",
+        "aggregates/hidden/index.html",
     )
     aggregate_root = tmp_path / "configs" / "aggregates"
     aggregate_root.mkdir(parents=True)

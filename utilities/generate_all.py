@@ -233,7 +233,7 @@ def _write_non_anonymized_aggregate(
     write_aggregate_report(
         stats,
         html,
-        full_output_root / "events",
+        full_output_root,
         aggregate_config["id"],
     )
 
@@ -245,9 +245,7 @@ def _render_anonymized_aggregates(
 ) -> None:
     """Anonymize each full aggregate and write it to the anonymized root."""
     for aggregate_id in aggregate_ids:
-        stats_path = (
-            full_output_root / "events" / "aggregates" / aggregate_id / "stats.json"
-        )
+        stats_path = full_output_root / "aggregates" / aggregate_id / "stats.json"
         stats = read_json(stats_path)
         if not _is_json_object(stats):
             raise ValueError(f"aggregate stats must be a JSON object: {stats_path}")
@@ -256,7 +254,7 @@ def _render_anonymized_aggregates(
         write_aggregate_report(
             anonymized_stats,
             html,
-            anonymized_output_root / "events",
+            anonymized_output_root,
             aggregate_id,
         )
         print(f"Anonymized {aggregate_id.upper()} aggregate written.")
