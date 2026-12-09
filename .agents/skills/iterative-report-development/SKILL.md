@@ -67,13 +67,13 @@ foreach ($Report in $SrtsAggregate.reports) {
     mapping-momentum event --config $Config --render-from-stats $StatsPath --output-dir $AnonymizedRoot --anonymize
     if ($LASTEXITCODE -ne 0) { throw "Anonymized report render failed for $($Report.event_id)" }
 }
-mapping-momentum aggregate --reports $StatsPaths --report-id $AggregateId --title $AggregateTitle --output-dir "$FullRoot\events"
+mapping-momentum aggregate --reports $StatsPaths --report-id $AggregateId --title $AggregateTitle --output-dir $FullRoot
 if ($LASTEXITCODE -ne 0) { throw "Full SRTS aggregate failed" }
-mapping-momentum aggregate --reports $StatsPaths --report-id $AggregateId --title $AggregateTitle --output-dir "$AnonymizedRoot\events" --anonymize
+mapping-momentum aggregate --reports $StatsPaths --report-id $AggregateId --title $AggregateTitle --output-dir $AnonymizedRoot --anonymize
 if ($LASTEXITCODE -ne 0) { throw "Anonymized SRTS aggregate failed" }
 ```
 
-The resulting anonymized previews are `local-output/v<project-version>/anonymized/events/<event-id>/<activity-id>/index.html` and `local-output/v<project-version>/anonymized/events/aggregates/<aggregate-id>/index.html`.
+The resulting anonymized previews are `local-output/v<project-version>/anonymized/events/<event-id>/<activity-id>/index.html` and `local-output/v<project-version>/anonymized/aggregates/<aggregate-id>/index.html`.
 
 ## Inspect and Verify
 

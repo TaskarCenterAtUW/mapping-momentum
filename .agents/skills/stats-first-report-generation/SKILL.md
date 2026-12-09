@@ -72,7 +72,7 @@ foreach ($ConfigFile in $EventConfigs) {
 
 ### 4. Rebuild configured aggregates
 
-Use each `configs/aggregates/*.json` definition. Resolve every report path under `$FullRoot`, then run the aggregate command once for full output and once with `--anonymize`. Pass `--output-dir "$FullRoot\events"` (and the matching anonymized path); the aggregate writer adds `aggregates/<id>` beneath that directory.
+Use each `configs/aggregates/*.json` definition. Resolve every report path under `$FullRoot`, then run the aggregate command once for full output and once with `--anonymize`. Pass the versioned full and anonymized roots as `--output-dir`; the aggregate writer adds `aggregates/<id>` alongside `events/`.
 
 ```powershell
 $AggregateConfigs = Get-ChildItem configs\aggregates -Filter *.json | Sort-Object Name
@@ -84,9 +84,9 @@ foreach ($AggregateFile in $AggregateConfigs) {
     foreach ($StatsPath in $StatsPaths) {
         if (-not (Test-Path $StatsPath)) { throw "Missing aggregate source stats: $StatsPath" }
     }
-    mapping-momentum aggregate --reports $StatsPaths --report-id $Aggregate.id --title $Aggregate.title --output-dir "$FullRoot\events"
+    mapping-momentum aggregate --reports $StatsPaths --report-id $Aggregate.id --title $Aggregate.title --output-dir $FullRoot
     if ($LASTEXITCODE -ne 0) { throw "Full aggregate failed for $($Aggregate.id)" }
-    mapping-momentum aggregate --reports $StatsPaths --report-id $Aggregate.id --title $Aggregate.title --output-dir "$AnonymizedRoot\events" --anonymize
+    mapping-momentum aggregate --reports $StatsPaths --report-id $Aggregate.id --title $Aggregate.title --output-dir $AnonymizedRoot --anonymize
     if ($LASTEXITCODE -ne 0) { throw "Anonymized aggregate failed for $($Aggregate.id)" }
 }
 ```
@@ -94,6 +94,6 @@ foreach ($AggregateFile in $AggregateConfigs) {
 ## Verify and report
 
 - Confirm each published event activity has `index.html` under both `local-output/v<version>/full/events/...` and `local-output/v<version>/anonymized/events/...`.
-- Confirm every configured aggregate has `index.html` under both `.../full/events/aggregates/<id>/` and `.../anonymized/events/aggregates/<id>/`.
+- Confirm every configured aggregate has `index.html` under both `.../full/aggregates/<id>/` and `.../anonymized/aggregates/<id>/`.
 - Report the source version, current output paths, number of event reports and aggregates generated, which configs required live refreshes (if any), and any validation limitations. State explicitly when no live Workspace requests were made.
 - Do not run tests for generation-only work. For code changes to rendering or aggregation, use the focused existing tests and add only behavior-specific assertions.
