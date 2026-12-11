@@ -439,7 +439,7 @@ def test_prepare_publication_index_uses_explicit_aggregates_and_omits_golden_sam
     assert re.search(r"\.landing-hero h1\s*\{\s*margin: 0;", index)
     assert re.search(
         r"\.landing-hero h1\s*\{[^}]*"
-        r"font-size: clamp\(2rem, 3\.5vw, 3rem\);",
+        r"font-size: clamp\(1\.75rem, 3vw, 2\.15rem\);",
         index,
     )
     assert not re.search(r"\.landing-hero h1\s*\{[^}]*max-width:", index)
