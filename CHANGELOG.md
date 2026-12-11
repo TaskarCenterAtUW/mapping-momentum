@@ -6,6 +6,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Restyled reports and the landing page to the TDEI design system: flat purple header with the TDEI logo, Montserrat and Open Sans type at the guide's sizes, 2px blue focus rings, and cooler map and chart colors; dark mode is kept
+- Embedded trimmed Open Sans and Montserrat fonts in each report instead of loading Google Fonts
+
+### Added
+
+- Added `utilities/build_report_fonts.py` to rebuild the embedded fonts, with `fonttools` as a dev dependency
+
 ## [v1.13.0] - 2026-12-02
 
 ### Added

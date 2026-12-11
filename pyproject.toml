@@ -29,6 +29,7 @@ packages = [
 "templates/activity_report.html" = "templates/activity_report.html"
 "templates/aggregate_report.html" = "templates/aggregate_report.html"
 "templates/main_index.html" = "templates/main_index.html"
+"templates/report_fonts.css" = "templates/report_fonts.css"
 "templates/report_theme.css" = "templates/report_theme.css"
 "templates/report_theme_bootstrap.js" = "templates/report_theme_bootstrap.js"
 "templates/report_theme_controls.js" = "templates/report_theme_controls.js"
@@ -39,7 +40,8 @@ dev = [
     "pytest-cov>=5.0",
     "ruff>=0.4",
     "playwright>=1.55",
-    "Pillow>=11.0"
+    "Pillow>=11.0",
+    "fonttools>=4.60"
 ]
 
 [tool.pytest.ini_options]

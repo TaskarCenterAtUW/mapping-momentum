@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ page_title }}</title>
+  <style>/* MM_JINJA_EMBED_BEGIN {% include "report_fonts.css" %} MM_JINJA_EMBED_END */</style>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" crossorigin="anonymous">
   <script>/* MM_JINJA_EMBED_BEGIN {% include "report_theme_bootstrap.js" %} MM_JINJA_EMBED_END */</script>
   <style>
@@ -15,14 +16,14 @@
       --mm-surface: #fff;
       --mm-surface-muted: #f5f2f8;
       --mm-text: #212529;
-      --mm-muted: #6c757d;
+      --mm-muted: #5f647a;
       --mm-border: #dee2e6;
       --mm-accent: #4b2e83;
       --mm-accent-contrast: #fff;
       --mm-accent-soft: rgba(75, 46, 131, 0.1);
       --mm-brand-gold: #b7a57a;
-      --mm-danger: #dc3545;
-      --mm-success: #198754;
+      --mm-danger: #c84349;
+      --mm-success: #479fa1;
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
@@ -165,8 +166,8 @@
       letter-spacing: 0.05em; padding: 2px 6px; border-radius: 3px; color: #fff;
     }
     .mm-popup-kind--quest { background: var(--mm-accent); color: var(--mm-accent-contrast); }
-    .mm-popup-kind--create { background: #198754; }
-    .mm-popup-kind--note { background: #6c757d; }
+    .mm-popup-kind--create { background: #479fa1; }
+    .mm-popup-kind--note { background: #5f647a; }
     .mm-popup-category { font-weight: 600; color: var(--mm-text); }
     .mm-popup-pager {
       display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem;
@@ -259,11 +260,11 @@
     .bar-cell { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
     .bar-track { display: block; width: 100%; height: 0.875rem; min-width: 2px; overflow: visible; }
     .bar-track rect { fill: currentColor; }
-    .bar-track--contributors { color: #dc3545; }
+    .bar-track--contributors { color: #32006e; }
     .bar-track--quests { color: var(--mm-accent); }
-    .bar-track--features { color: #0d6efd; }
-    .bar-track--questions { color: #6f42c1; }
-    .bar-track--choices { color: #9d6fe8; }
+    .bar-track--features { color: #586ab5; }
+    .bar-track--questions { color: #479fa1; }
+    .bar-track--choices { color: #59c3c8; }
     .bar-value { min-width: 2rem; text-align: right; font-variant-numeric: tabular-nums; }
     .photo-cell { width: 3.5rem; text-align: right; white-space: nowrap; }
     .no-data { color: var(--mm-muted); font-size: 0.875rem; padding: 0.5rem 0; font-style: italic; }
@@ -391,11 +392,7 @@
   <header class="report-navbar" role="banner">
     <div class="report-navbar-inner">
       <div class="report-brand">
-        <span class="report-brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 2.5a7 7 0 0 0-7 7c0 5.2 7 12 7 12s7-6.8 7-12a7 7 0 0 0-7-7Zm0 10.1a3.1 3.1 0 1 1 0-6.2 3.1 3.1 0 0 1 0 6.2Z"></path>
-          </svg>
-        </span>
+        <span class="report-brand-mark" role="img" aria-label="TDEI logo"></span>
         <span class="report-brand-copy">
           <span class="report-brand-title">Mapping Momentum</span>
           <span class="report-brand-subtitle">Contribution reports</span>
@@ -798,18 +795,18 @@
     // Category colour palette (C5/C10) — must match plan.md §3
     // -------------------------------------------------------------------------
     const PALETTE = {
-      'Sidewalks':     '#0d6efd',
-      'Crossings':     '#fd7e14',
-      'Bus Stops':     '#198754',
-      'Curbs':         '#dc3545',
-      'Intersections': '#6f42c1',
-      'Street Lamps':  '#ffc107',
+      'Sidewalks':     '#586ab5',
+      'Crossings':     '#32006e',
+      'Bus Stops':     '#067a57',
+      'Curbs':         '#1a74a8',
+      'Intersections': '#59c3c8',
+      'Street Lamps':  '#8f6c1a',
     };
 
     function categoryColor(cat) {
       if (PALETTE[cat]) return PALETTE[cat];
       // Deterministic fallback — stable across runs for the same string (V2, C10)
-      if (!cat) return '#6c757d';
+      if (!cat) return '#5f647a';
       let h = 0;
       for (let i = 0; i < cat.length; i++) h = ((h * 31) + cat.charCodeAt(i)) | 0;
       return 'hsl(' + (Math.abs(h) % 360) + ',55%,42%)';
@@ -864,7 +861,7 @@
             : '';
           var kind = marker.kind === 'note' ? 'note' : 'quest';
           var shape = kind === 'note' ? 'cross' : (markerShapes[category] || 'hexagon');
-          var color = kind === 'note' ? '#6c757d' : categoryColor(marker.category);
+          var color = kind === 'note' ? '#5f647a' : categoryColor(marker.category);
           return {
             type: 'Feature',
             id: index,
@@ -906,9 +903,9 @@
       var zoomExpressions = window.MappingMomentumReport.markerZoomExpressions();
 
       var highlightColor = getComputedStyle(document.documentElement)
-        .getPropertyValue('--mm-accent').trim() || '#5f22c9';
+        .getPropertyValue('--mm-accent').trim() || '#32006e';
       var contributorHighlightColor = getComputedStyle(document.documentElement)
-        .getPropertyValue('--mm-contributor-highlight').trim() || '#007f73';
+        .getPropertyValue('--mm-contributor-highlight').trim() || '#479fa1';
 
       function markerHighlightColor() {
         return [
