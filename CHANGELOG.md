@@ -17,6 +17,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - Added `utilities/build_report_fonts.py` to rebuild the embedded fonts, with `fonttools` as a dev dependency
 
+## [v1.14.0] - 2026-12-08
+
+### Changed
+
+- Separated aggregate outputs into a version-root `aggregates/` directory alongside event reports.
+
 ## [v1.13.0] - 2026-12-02
 
 ### Added

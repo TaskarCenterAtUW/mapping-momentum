@@ -258,7 +258,7 @@ def publication_allowlist(
             aggregate_config["id"], "aggregate id"
         )
         relative = f"aggregates/{aggregate_id}/index.html"
-        source = anonymized_root / "events" / "aggregates" / aggregate_id / "index.html"
+        source = anonymized_root / "aggregates" / aggregate_id / "index.html"
         discovered.append((source, relative))
 
     expected_paths = [relative for _, relative in discovered]
