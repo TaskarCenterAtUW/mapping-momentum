@@ -576,6 +576,17 @@ def test_render_report_activity_region_replaces_redundant_header() -> None:
     assert '<span class="metric-label">Notes</span>' in html
 
 
+def test_render_report_reports_breadcrumb_links_to_library() -> None:
+    """Link the Reports breadcrumb to the report library."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert (
+        '<li><a href="https://taskarcenteratuw.github.io/mapping-momentum/">'
+        "Reports</a></li>"
+    ) in html
+
+
 def test_render_report_description_matches_full_copy() -> None:
     config = _minimal_config()
     rendered = render_report(_sample_stats(), config, config["activities"][0])
