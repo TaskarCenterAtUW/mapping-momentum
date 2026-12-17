@@ -747,7 +747,18 @@ def test_render_report_breakdowns_use_reference_tables() -> None:
     assert 'class="question-table"' in html
     assert "Times answered" in html
     assert 'class="bar-track bar-track--contributors"' in html
-    assert re.search(r'<rect width="100(?:\.0+)?" height="14"', html)
+    assert re.search(
+        r'<span class="bar-fill" style="width: 100(?:\.0+)?%;"></span>',
+        html,
+    )
+    assert re.search(
+        r"\.bar-fill\s*\{[^}]*border-radius:\s*inherit;",
+        html,
+    )
+    assert re.search(
+        r"\.bar-track\s*\{[^}]*overflow:\s*visible;",
+        html,
+    )
 
 
 def test_render_report_showcase_section_absent_when_no_photos() -> None:

@@ -442,7 +442,15 @@ def test_aggregate_report_places_map_before_contributors_and_syncs_theme(
 
     assert "MM_JINJA_EMBED_" not in html
     assert re.search(
-        r'<svg class="bar-fill"[^>]*><rect width="100(?:\.0+)?"',
+        r'<span class="bar-fill" style="width: 100(?:\.0+)?%;"></span>',
+        html,
+    )
+    assert re.search(
+        r"\.bar-fill\s*\{[^}]*border-radius:\s*inherit;",
+        html,
+    )
+    assert re.search(
+        r"\.bar-track\s*\{[^}]*overflow:\s*visible;",
         html,
     )
     assert html.index('aria-labelledby="map-heading"') < html.index(

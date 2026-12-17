@@ -176,18 +176,15 @@
     .bar-track {
       height: 0.75rem;
       margin-top: 0.5rem;
-      overflow: hidden;
-      border-radius: 4px;
+      overflow: visible;
+      border-radius: 100px;
       background: var(--mm-surface-muted);
     }
     .bar-fill {
       display: block;
-      width: 100%;
       height: 100%;
-      min-width: 2px;
-    }
-    .bar-fill rect {
-      fill: var(--mm-accent);
+      border-radius: inherit;
+      background: var(--mm-accent);
     }
     .event-breakdown {
       margin-top: 0.25rem;
@@ -393,7 +390,7 @@
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (event.contribution_count / stats.max_event_contribution_count * 100) if stats.max_event_contribution_count else 0 }}" height="12"></rect></svg>
+              <span class="bar-fill" style="width: {{ (event.contribution_count / stats.max_event_contribution_count * 100) if stats.max_event_contribution_count else 0 }}%;"></span>
             </div>
             <p class="event-breakdown">
               {{ event.quest_answer_count }} quest answers
@@ -425,7 +422,7 @@
             <span class="mix-label">{{ category.category }}</span>
             <span class="mix-count">{{ category.count }}</span>
             <div class="bar-track" aria-hidden="true">
-              <svg class="bar-fill" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="{{ (category.count / max_category_count * 100) if max_category_count else 0 }}" height="12"></rect></svg>
+              <span class="bar-fill" style="width: {{ (category.count / max_category_count * 100) if max_category_count else 0 }}%;"></span>
             </div>
           </li>
           {% endfor %}
