@@ -469,8 +469,8 @@ a:hover {
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-  gap: 0.7rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.9rem;
   margin-bottom: 1rem;
 }
 
@@ -557,10 +557,19 @@ a:hover {
 
 .content-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.9rem;
   margin-bottom: 0.9rem;
   align-items: start;
+}
+
+/* Share the summary grid's five tracks so card edges line up. */
+.content-grid > :first-child {
+  grid-column: span 3;
+}
+
+.content-grid > :last-child {
+  grid-column: span 2;
 }
 
 .section-card,
@@ -1306,6 +1315,11 @@ a:hover {
 
   .content-grid {
     grid-template-columns: 1fr;
+  }
+
+  .content-grid > :first-child,
+  .content-grid > :last-child {
+    grid-column: auto;
   }
 
   .cards-grid {
