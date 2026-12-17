@@ -51,7 +51,6 @@ def _subset_woff(path: Path) -> bytes:
     options = subset.Options()
     options.flavor = "woff"
     options.layout_features = ["kern", "liga", "calt", "tnum", "lnum"]
-    options.name_IDs = ["*"]
     options.notdef_outline = True
     font = TTFont(path)
     subsetter = subset.Subsetter(options)
