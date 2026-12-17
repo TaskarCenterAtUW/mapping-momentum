@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - Restyled reports and the landing page to the TDEI design system
 - Removed redundant activity labels, linked report breadcrumbs to the library, prioritized summary metrics, and standardized bar corners
+- Expanded the landing-page map to fill its report card while retaining matching padding
 - Embedded trimmed fonts in each report
 
 ### Added
