@@ -608,8 +608,7 @@ def test_render_report_summary_cards_follow_requested_order() -> None:
     )
 
     positions = [
-        html.index(f'<span class="metric-label">{label}</span>')
-        for label in labels
+        html.index(f'<span class="metric-label">{label}</span>') for label in labels
     ]
 
     assert positions == sorted(positions)
