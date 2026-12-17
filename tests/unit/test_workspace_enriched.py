@@ -756,6 +756,63 @@ def test_fetch_changesets_sends_auth_headers() -> None:
     assert headers["Authorization"] == f"Basic {encoded}"
 
 
+def _changeset_page(ids_and_times: list[tuple[int, str]]) -> bytes:
+    rows = "".join(
+        f'<changeset id="{cid}" uid="1" user="u" created_at="{ts}"/>'
+        for cid, ts in ids_and_times
+    )
+    return f"<osm>{rows}</osm>".encode()
+
+
+def test_fetch_changesets_requests_page_limit() -> None:
+    t_start = datetime(2026, 1, 20, 18, 0, 0, tzinfo=UTC)
+    t_end = datetime(2026, 1, 21, 4, 0, 0, tzinfo=UTC)
+    with _mock_fetch_bytes(b"<osm/>") as mock_fb:
+        fetch_changesets("prod", 931, t_start, t_end, "key123")
+    assert mock_fb.call_count == 1
+    assert "limit=100" in mock_fb.call_args[0][0]
+
+
+def test_fetch_changesets_pages_past_the_100_cap() -> None:
+    t_start = datetime(2026, 5, 14, 10, 0, 0, tzinfo=UTC)
+    t_end = datetime(2026, 5, 16, 17, 0, 0, tzinfo=UTC)
+    # Newest first, one changeset per minute: ids 250..151, then 151..101.
+    newest = [
+        (cid, f"2026-05-15T{(cid - 100) // 60 + 10:02d}:{(cid - 100) % 60:02d}:00Z")
+        for cid in range(250, 150, -1)
+    ]
+    # Second page repeats id 151 (same second, inclusive bound) and goes on.
+    older = [
+        (cid, f"2026-05-15T{(cid - 100) // 60 + 10:02d}:{(cid - 100) % 60:02d}:00Z")
+        for cid in range(151, 100, -1)
+    ]
+    pages = [_changeset_page(newest), _changeset_page(older)]
+
+    with patch("mm.sources.workspace.fetch_bytes", side_effect=pages) as mock_fb:
+        result = fetch_changesets("prod", 77, t_start, t_end, "key")
+
+    assert sorted(item["id"] for item in result) == list(range(101, 251))
+    first_url = mock_fb.call_args_list[0][0][0]
+    second_url = mock_fb.call_args_list[1][0][0]
+    assert "time=2026-05-14T10:00:00Z,2026-05-16T17:00:00Z" in first_url
+    # Oldest on page one is id 151 at 10:51:00; ask up to one second later
+    # because created_at is stored with sub-second precision.
+    assert "time=2026-05-14T10:00:00Z,2026-05-15T10:51:01Z" in second_url
+
+
+def test_fetch_changesets_stops_when_paging_cannot_progress() -> None:
+    t_start = datetime(2026, 5, 14, 10, 0, 0, tzinfo=UTC)
+    t_end = datetime(2026, 5, 16, 17, 0, 0, tzinfo=UTC)
+    same_second = _changeset_page(
+        [(cid, "2026-05-15T12:00:00Z") for cid in range(200, 100, -1)]
+    )
+    with (
+        patch("mm.sources.workspace.fetch_bytes", return_value=same_second),
+        pytest.raises(RuntimeError, match="share a creation second"),
+    ):
+        fetch_changesets("prod", 77, t_start, t_end, "key")
+
+
 # ---------------------------------------------------------------------------
 # fetch_changeset_xml
 # ---------------------------------------------------------------------------
