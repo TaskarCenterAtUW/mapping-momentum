@@ -587,6 +587,34 @@ def test_render_report_reports_breadcrumb_links_to_library() -> None:
     ) in html
 
 
+def test_render_report_omits_redundant_activity_pill() -> None:
+    """Avoid repeating the activity label in the report hero."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert '<span class="report-pill">' not in html
+
+
+def test_render_report_summary_cards_follow_requested_order() -> None:
+    """Keep summary metrics in the requested reading order."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+    labels = (
+        "Questions answered",
+        "Contributors",
+        "Changesets",
+        "Notes",
+        "New map features",
+    )
+
+    positions = [
+        html.index(f'<span class="metric-label">{label}</span>')
+        for label in labels
+    ]
+
+    assert positions == sorted(positions)
+
+
 def test_render_report_description_matches_full_copy() -> None:
     config = _minimal_config()
     rendered = render_report(_sample_stats(), config, config["activities"][0])

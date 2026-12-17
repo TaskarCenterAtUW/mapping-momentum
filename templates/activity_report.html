@@ -447,18 +447,11 @@
           Technology at the University of Washington</a>.
         </p>
       </div>
-      <div class="report-hero-meta">
-        <span class="report-pill">{{ activity_label }}</span>
-      </div>
     </section>
 
     {% set quest_answers_total = stats.questions_answered | sum(attribute='total') if stats.questions_answered else 0 %}
     {% set feature_total = stats.features_created | sum(attribute='count') if stats.features_created else 0 %}
     <section class="summary-grid" aria-label="Activity summary">
-      <a class="metric-card" href="#activity-section">
-        <span class="metric-value">{{ stats.changeset_count or 0 }}</span>
-        <span class="metric-label">Changesets</span>
-      </a>
       <a class="metric-card" href="#qa-heading">
         <span class="metric-value">{{ quest_answers_total }}</span>
         <span class="metric-label">Questions answered</span>
@@ -466,6 +459,10 @@
       <a class="metric-card" href="#cb-heading">
         <span class="metric-value">{{ stats.contributors_breakdown | length if stats.contributors_breakdown else 0 }}</span>
         <span class="metric-label">Contributors</span>
+      </a>
+      <a class="metric-card" href="#activity-section">
+        <span class="metric-value">{{ stats.changeset_count or 0 }}</span>
+        <span class="metric-label">Changesets</span>
       </a>
       <a class="metric-card" href="#activity-section">
         <span class="metric-value">{{ stats.note_count or 0 }}</span>
