@@ -532,6 +532,12 @@ PHOTO_TAG_KEY: str = "ext:kartaview_url"
 #         "user": "alice", "uid": 10}, …]
 #
 _CHANGESETS_PATH = "api/0.6/changesets"
+# The OSM changeset query returns at most this many rows per request
+# (``max_changeset_query_limit`` in the Workspaces OSM website settings) and
+# has no offset parameter, so fetch_changesets() pages by moving the upper
+# time bound back to the oldest changeset seen.
+_CHANGESET_PAGE_LIMIT = 100
+_MAX_CHANGESET_PAGES = 1000
 _CHANGESET_PATH_TMPL = "api/0.6/changeset/{changeset_id}/download"
 _NOTES_PATH = "api/0.6/notes"
 
@@ -652,17 +658,57 @@ def fetch_changesets(
     Notes
     -----
     The Workspaces OSM-compatible API returns an XML ``<osm>`` document
-    containing ``<changeset>`` entries.  The ``time`` query parameter uses
-    the inclusive ISO-8601 interval format supported by that API.
+    containing ``<changeset>`` entries.  ``time=T1,T2`` selects changesets
+    closed at or after T1 and created at or before T2, newest first, at most
+    ``_CHANGESET_PAGE_LIMIT`` per request and with no offset parameter.  A
+    full page is followed by another request whose T2 is moved back to the
+    oldest ``created_at`` returned, until a short page arrives.
     """
     t_start_str = _to_utc_str(window_start)
-    t_end_str = _to_utc_str(window_end)
-    url = f"{_base_url(env)}/{_CHANGESETS_PATH}?time={t_start_str},{t_end_str}"
-    payload = fetch_bytes(
-        url,
-        headers=_api_headers(access_token, workspace_id),
-        timeout=_WORKSPACE_REQUEST_TIMEOUT_SECONDS,
-    )
+    headers = _api_headers(access_token, workspace_id)
+    upper = window_end
+    changesets: dict[int, dict[str, Any]] = {}
+
+    for _ in range(_MAX_CHANGESET_PAGES):
+        url = (
+            f"{_base_url(env)}/{_CHANGESETS_PATH}"
+            f"?time={t_start_str},{_to_utc_str(upper)}"
+            f"&limit={_CHANGESET_PAGE_LIMIT}"
+        )
+        payload = fetch_bytes(
+            url, headers=headers, timeout=_WORKSPACE_REQUEST_TIMEOUT_SECONDS
+        )
+        page = _parse_changeset_list(payload)
+        new_items = [item for item in page if item["id"] not in changesets]
+        for item in new_items:
+            changesets[item["id"]] = item
+        if len(page) < _CHANGESET_PAGE_LIMIT:
+            return list(changesets.values())
+        if not new_items:
+            raise RuntimeError(
+                "fetch_changesets: more than "
+                f"{_CHANGESET_PAGE_LIMIT} changesets share a creation second "
+                f"at or before {_to_utc_str(upper)}; cannot page further"
+            )
+        # The API renders created_at to whole seconds but compares against
+        # sub-second database values with ``created_at <= to``. Ask again up
+        # to the end of the oldest second seen; already-seen IDs are deduped.
+        oldest = min(_parse_api_time(item["created_at"]) for item in page)
+        upper = min(upper, oldest + timedelta(seconds=1))
+
+    raise RuntimeError(f"fetch_changesets: stopped after {_MAX_CHANGESET_PAGES} pages")
+
+
+def _parse_api_time(value: str) -> datetime:
+    """Parse an OSM API timestamp such as ``2026-01-20T19:00:00Z``."""
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _parse_changeset_list(payload: bytes) -> list[dict[str, Any]]:
+    """Parse one ``/changesets`` XML response into metadata dicts."""
     root = ET.fromstring(payload)  # noqa: S314 — trusted Workspaces API source
 
     changesets: list[dict[str, Any]] = []
@@ -674,6 +720,7 @@ def fetch_changesets(
                 "user": changeset.attrib["user"],
                 "created_at": changeset.attrib["created_at"],
             }
+            _parse_api_time(item["created_at"])
         except KeyError, ValueError:
             continue
         changesets.append(item)

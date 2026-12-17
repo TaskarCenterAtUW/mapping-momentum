@@ -439,7 +439,7 @@ def test_prepare_publication_index_uses_explicit_aggregates_and_omits_golden_sam
     assert re.search(r"\.landing-hero h1\s*\{\s*margin: 0;", index)
     assert re.search(
         r"\.landing-hero h1\s*\{[^}]*"
-        r"font-size: clamp\(2rem, 3\.5vw, 3rem\);",
+        r"font-size: clamp\(1\.75rem, 3vw, 2\.15rem\);",
         index,
     )
     assert not re.search(r"\.landing-hero h1\s*\{[^}]*max-width:", index)
@@ -631,6 +631,17 @@ def test_publication_index_matches_report_map_presentation(
 
     assert '<div class="map-wrapper">' in index
     assert 'class="section-card landing-section landing-map-card"' in index
+    assert re.search(
+        r"\.landing-map-card\s*\{[^}]*display:\s*flex;[^}]*"
+        r"flex-direction:\s*column;",
+        index,
+    )
+    assert re.search(
+        r"\.landing-map-card\s+\.map-wrapper\s*\{[^}]*"
+        r"flex:\s*1\s+1\s+auto;[^}]*max-height:\s*none;[^}]*"
+        r"margin-bottom:\s*0;",
+        index,
+    )
     assert '<select id="map-style" aria-label="Basemap style">' in index
     assert expected_attribution in normalized_html
     assert ".sr-only {" in index

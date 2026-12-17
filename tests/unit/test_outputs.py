@@ -576,6 +576,44 @@ def test_render_report_activity_region_replaces_redundant_header() -> None:
     assert '<span class="metric-label">Notes</span>' in html
 
 
+def test_render_report_reports_breadcrumb_links_to_library() -> None:
+    """Link the Reports breadcrumb to the report library."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert (
+        '<li><a href="https://taskarcenteratuw.github.io/mapping-momentum/">'
+        "Reports</a></li>"
+    ) in html
+
+
+def test_render_report_omits_redundant_activity_pill() -> None:
+    """Avoid repeating the activity label in the report hero."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert '<span class="report-pill">' not in html
+
+
+def test_render_report_summary_cards_follow_requested_order() -> None:
+    """Keep summary metrics in the requested reading order."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+    labels = (
+        "Questions answered",
+        "Contributors",
+        "Changesets",
+        "Notes",
+        "New map features",
+    )
+
+    positions = [
+        html.index(f'<span class="metric-label">{label}</span>') for label in labels
+    ]
+
+    assert positions == sorted(positions)
+
+
 def test_render_report_description_matches_full_copy() -> None:
     config = _minimal_config()
     rendered = render_report(_sample_stats(), config, config["activities"][0])
@@ -747,7 +785,18 @@ def test_render_report_breakdowns_use_reference_tables() -> None:
     assert 'class="question-table"' in html
     assert "Times answered" in html
     assert 'class="bar-track bar-track--contributors"' in html
-    assert re.search(r'<rect width="100(?:\.0+)?" height="14"', html)
+    assert re.search(
+        r'<span class="bar-fill" style="width: 100(?:\.0+)?%;"></span>',
+        html,
+    )
+    assert re.search(
+        r"\.bar-fill\s*\{[^}]*border-radius:\s*inherit;",
+        html,
+    )
+    assert re.search(
+        r"\.bar-track\s*\{[^}]*overflow:\s*visible;",
+        html,
+    )
 
 
 def test_render_report_showcase_section_absent_when_no_photos() -> None:

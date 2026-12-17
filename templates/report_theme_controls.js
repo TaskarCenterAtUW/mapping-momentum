@@ -215,7 +215,7 @@
       );
     }
 
-    node.setAttribute("fill", color || "#5f22c9");
+    node.setAttribute("fill", color || "#32006e");
     node.setAttribute("stroke", "currentColor");
     node.setAttribute("stroke-width", "2.5");
     node.setAttribute("stroke-linejoin", "round");
@@ -278,7 +278,7 @@
         appendItem(entry[1], colorForCategory(entry[0]), shapes[entry[0]]);
       });
 
-    if (hasNotes) appendItem("Notes", "#6c757d", "cross");
+    if (hasNotes) appendItem("Notes", "#5f647a", "cross");
 
     if (list.childElementCount === 0) {
       var emptyItem = document.createElement("li");

@@ -442,7 +442,15 @@ def test_aggregate_report_places_map_before_contributors_and_syncs_theme(
 
     assert "MM_JINJA_EMBED_" not in html
     assert re.search(
-        r'<svg class="bar-fill"[^>]*><rect width="100(?:\.0+)?"',
+        r'<span class="bar-fill" style="width: 100(?:\.0+)?%;"></span>',
+        html,
+    )
+    assert re.search(
+        r"\.bar-fill\s*\{[^}]*border-radius:\s*inherit;",
+        html,
+    )
+    assert re.search(
+        r"\.bar-track\s*\{[^}]*overflow:\s*visible;",
         html,
     )
     assert html.index('aria-labelledby="map-heading"') < html.index(
@@ -465,6 +473,27 @@ def test_aggregate_report_places_map_before_contributors_and_syncs_theme(
     assert html.index("syncMapStyle(document.documentElement.dataset.theme);") < (
         html.index("const map = new maplibregl.Map")
     )
+
+
+def test_aggregate_report_reports_breadcrumb_links_to_library(
+    tmp_path: Path,
+) -> None:
+    """Link the Reports breadcrumb to the report library."""
+    stats = _report_stats(
+        "breadcrumb-event",
+        "Breadcrumb Event",
+        start="2026-01-20T00:00:00+00:00",
+        quest_answers=1,
+        notes=0,
+        contributions=[{"user": "alice", "quest_answer_count": 1, "note_count": 0}],
+    )
+    stats_path = _write_report(tmp_path / "breadcrumb", stats)
+    html = render_aggregate_report(aggregate_reports([stats_path]))
+
+    assert (
+        '<li><a href="https://taskarcenteratuw.github.io/mapping-momentum/">'
+        "Reports</a></li>"
+    ) in html
 
 
 def test_aggregate_report_metric_card_accent_spans_full_height(

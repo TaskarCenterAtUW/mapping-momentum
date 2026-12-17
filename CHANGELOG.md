@@ -6,6 +6,25 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [v1.15.0] - 2026-12-14
+
+### Changed
+
+- Restyled reports and the landing page to the TDEI design system
+- Removed redundant activity labels, linked report breadcrumbs to the library, prioritized summary metrics, and standardized bar corners
+- Expanded the landing-page map to fill its report card while retaining matching padding
+- Embedded trimmed fonts in each report
+
+### Added
+
+- Added `utilities/build_report_fonts.py` to rebuild the embedded fonts, with `fonttools` as a dev dependency
+- Added per-year aggregates for 2025 and 2026, grouped by event date
+
+### Fixed
+
+- Paged Workspaces changeset queries past the API's 100-changeset limit, which had dropped the oldest changesets from larger events
+- Removed the deleted Pierce County event from the all-events aggregate
+
 ## [v1.14.0] - 2026-12-08
 
 ### Changed
