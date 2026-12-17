@@ -16,6 +16,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Added
 
 - Added `utilities/build_report_fonts.py` to rebuild the embedded fonts, with `fonttools` as a dev dependency
+- Added per-year aggregates for 2025 and 2026, grouped by event date
+
+### Fixed
+
+- Paged Workspaces changeset queries past the API's 100-changeset limit, which had dropped the oldest changesets from larger events
+- Removed the deleted Pierce County event from the all-events aggregate
 
 ## [v1.14.0] - 2026-12-08
 
