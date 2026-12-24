@@ -1209,6 +1209,16 @@ def test_render_report_gallery_accepts_panoramax_on_any_host() -> None:
     assert "if (marker.kind === 'note') addPhotos(marker.text);" in html
 
 
+def test_render_report_defines_panoramax_path_before_question_galleries() -> None:
+    """Set the pattern before the galleries use it, so the script keeps running."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    definition = html.index("var PANORAMAX_PICTURE_PATH =")
+    question_galleries = html.index("document.querySelectorAll('.q-gallery[data-tag]')")
+    assert definition < question_galleries
+
+
 def test_render_report_contributor_bars_follow_the_theme() -> None:
     """Use the theme's primary color so the bars stay visible in dark mode."""
     config = _minimal_config()

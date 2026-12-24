@@ -850,6 +850,8 @@
       fiord: 'https://tiles.openfreemap.org/styles/fiord'
     };
 
+    // Panoramax servers can run on any host, so recognize their picture API path.
+    var PANORAMAX_PICTURE_PATH = /^\/api\/pictures\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/|$)/i;
     var markers = (STATS.markers || []).filter(function (marker) {
       return Number.isFinite(marker.lat) && Number.isFinite(marker.lon);
     });
@@ -1792,9 +1794,6 @@
     // -------------------------------------------------------------------------
     // LOCATION PHOTO GALLERY — only KartaView and Panoramax marker sources
     // -------------------------------------------------------------------------
-    // Panoramax servers can run on any host, so recognize their picture API path.
-    var PANORAMAX_PICTURE_PATH = /^\/api\/pictures\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/|$)/i;
-
     function isSupportedPhotoUrl(url) {
       var host = url.hostname.toLowerCase();
       return PANORAMAX_PICTURE_PATH.test(url.pathname) || host === 'kartaview.org' || host.endsWith('.kartaview.org') ||
