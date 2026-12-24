@@ -34,6 +34,7 @@ practical threat; nonetheless the parser is used without any DTD loading.
 from __future__ import annotations
 
 import base64
+import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
@@ -504,6 +505,13 @@ UTC = timezone.utc
 # OSM tag used by AVIV ScoutRoute to store a KartaView field-photo URL.
 # Confirmed from live data: ext:kartaview_url=https://cdn.kartaview.org/…
 PHOTO_TAG_KEY: str = "ext:kartaview_url"
+
+# Tag that holds Panoramax field-photo URLs, which ScoutRoute now uses.
+PANORAMAX_TAG_KEY: str = "ext:street_images"
+
+# Numbered photo tags on features added in the field, e.g. ext:image_url1.
+_IMAGE_URL_TAG_KEY = re.compile(r"ext:image_url\d*")
+_PHOTO_URL = re.compile(r"https?://[^\s\"'<>,\]]+")
 
 # ---------------------------------------------------------------------------
 # Endpoint path templates (assumed — pending confirmation against live API)
@@ -1274,36 +1282,38 @@ def resolve_way_geometry(
 
 
 # ---------------------------------------------------------------------------
-# KartaView photo extraction
+# KartaView and Panoramax photo extraction
 # ---------------------------------------------------------------------------
 
 
 def extract_photos(
     tags: dict[str, str],
-    photo_tag_key: str = PHOTO_TAG_KEY,
+    photo_tag_key: str | None = None,
 ) -> list[str]:
-    """Extract KartaView field-photo URLs from element tags.
+    """Extract KartaView and Panoramax field-photo URLs from element tags.
 
-    Looks up *photo_tag_key* in *tags* and returns a single-item list
-    containing the URL if present, or an empty list.
+    Reads every known photo tag, or only *photo_tag_key* when given. A tag may
+    hold one URL or a JSON list of URLs.
 
     Parameters
     ----------
     tags:
         OSM tag dict from an element or a version snapshot.
     photo_tag_key:
-        The tag key used by AVIV ScoutRoute to store photo URLs.
-        Defaults to :data:`PHOTO_TAG_KEY`.  Override to test with
-        alternative keys.
+        A single tag key to read instead of the known photo tags.
 
     Returns
     -------
     list[str]
-        Zero or one photo URL.
-
-    Notes
-    -----
-    The exact tag key is assumed pending confirmation from the TDEI API.
+        Distinct photo URLs in tag order.
     """
-    url = tags.get(photo_tag_key)
-    return [url] if url else []
+    if photo_tag_key is not None:
+        keys = [photo_tag_key]
+    else:
+        image_keys = sorted(key for key in tags if _IMAGE_URL_TAG_KEY.fullmatch(key))
+        keys = [PHOTO_TAG_KEY, PANORAMAX_TAG_KEY, *image_keys]
+    return list(
+        dict.fromkeys(
+            url for key in keys for url in _PHOTO_URL.findall(tags.get(key, ""))
+        )
+    )

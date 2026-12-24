@@ -110,11 +110,88 @@ def _read_list(
     return value
 
 
+def _answer_author(marker: dict[str, Any], tag: str, value: str) -> str:
+    """Return who gave an element's current answer to one question.
+
+    Credit goes to the version that set the current value, or to the last
+    version that answered the question when none holds the current value.
+    """
+    versions = [v for v in marker.get("versions") or [] if _is_json_object(v)]
+    if not versions:
+        user = marker.get("user")
+        return user if isinstance(user, str) else ""
+
+    author: Any = None
+    for version in reversed(versions):
+        if (version.get("tags") or {}).get(tag) != value:
+            break
+        author = version.get("user")
+    if author is None:
+        author = next(
+            (
+                version.get("user")
+                for version in reversed(versions)
+                if (version.get("tags") or {}).get(tag)
+            ),
+            None,
+        )
+    return author if isinstance(author, str) else ""
+
+
+def _read_questions_answered(
+    stats: dict[str, Any],
+    stats_path: Path,
+) -> tuple[int, Counter[str]]:
+    """Return a report's questions answered, in total and by contributor.
+
+    The total matches the event report's "Questions answered" figure. Older
+    stats without that field fall back to the answers found on map markers.
+    """
+    by_user: Counter[str] = Counter()
+    marker_total = 0
+    for marker in _read_list(stats, "markers", stats_path):
+        if not _is_json_object(marker) or marker.get("kind") == "note":
+            continue
+        tags = marker.get("tags") or {}
+        for tag in marker.get("readable") or {}:
+            value = tags.get(tag)
+            if not value:
+                continue
+            marker_total += 1
+            author = _answer_author(marker, tag, value)
+            if author:
+                by_user[author] += 1
+
+    if "questions_answered" not in stats:
+        return marker_total, by_user
+
+    total = 0
+    for index, category in enumerate(
+        _read_list(stats, "questions_answered", stats_path)
+    ):
+        if not _is_json_object(category):
+            raise ValueError(
+                f"{stats_path}: questions_answered[{index}] must be an object"
+            )
+        total += _read_count(
+            category.get("total"), f"questions_answered[{index}].total", stats_path
+        )
+    if by_user.total() > total:
+        raise ValueError(
+            f"{stats_path}: contributor answers exceed questions_answered; "
+            "regenerate this report with the current version"
+        )
+    return total, by_user
+
+
 def _read_user_contributions(
     stats: dict[str, Any],
     stats_path: Path,
 ) -> list[dict[str, Any]]:
-    """Read current per-user totals or recover them from legacy marker history."""
+    """Read current per-user totals or recover them from legacy marker history.
+
+    ``quest_answer_count`` is the source stats' name for changesets per user.
+    """
     if "contributions_by_user" not in stats:
         return _derive_user_contributions(stats, stats_path)
 
@@ -316,11 +393,13 @@ def aggregate_reports(
     category_counts: Counter[str] = Counter()
     category_photo_counts: Counter[str] = Counter()
     feature_counts: Counter[str] = Counter()
-    total_quest_answers = 0
+    total_questions_answered = 0
+    total_unattributed_answers = 0
+    total_changesets = 0
     total_reported_changesets = 0
     total_notes = 0
     total_unattributed_notes = 0
-    legacy_quest_count_mismatch_event_count = 0
+    legacy_changeset_mismatch_event_count = 0
 
     for report_path in report_paths:
         stats_path = _resolve_stats_path(report_path)
@@ -366,23 +445,31 @@ def aggregate_reports(
         notes = _read_count(stats.get("note_count"), "note_count", stats_path)
         legacy_contributions = "contributions_by_user" not in stats
         user_contributions = _read_user_contributions(stats, stats_path)
-        attributed_quest_answers = sum(
+        attributed_changesets = sum(
             item["quest_answer_count"] for item in user_contributions
         )
-        quest_answers = reported_changesets
-        if attributed_quest_answers != reported_changesets:
-            if legacy_contributions and attributed_quest_answers > reported_changesets:
-                quest_answers = attributed_quest_answers
-                legacy_quest_count_mismatch_event_count += 1
+        changesets = reported_changesets
+        if attributed_changesets != reported_changesets:
+            if legacy_contributions and attributed_changesets > reported_changesets:
+                changesets = attributed_changesets
+                legacy_changeset_mismatch_event_count += 1
             else:
                 raise ValueError(
-                    f"{stats_path}: contributor quest totals do not match "
+                    f"{stats_path}: contributor changeset totals do not match "
                     "changeset_count; regenerate this report with the current version"
                 )
         attributed_notes = sum(item["note_count"] for item in user_contributions)
         if attributed_notes > notes:
             raise ValueError(f"{stats_path}: contributor note totals exceed note_count")
         unattributed_notes = notes - attributed_notes
+        questions_answered, answers_by_user = _read_questions_answered(
+            stats, stats_path
+        )
+        # Credit answers only to people the report lists as contributors.
+        listed_users = {item["user"] for item in user_contributions}
+        unattributed_answers = questions_answered - sum(
+            count for user, count in answers_by_user.items() if user in listed_users
+        )
         events.append(
             {
                 "event_id": event_id,
@@ -392,17 +479,21 @@ def aggregate_reports(
                 "window_start": start.isoformat(),
                 "window_end": end.isoformat(),
                 "period_label": _format_period(start, end),
-                "quest_answer_count": quest_answers,
+                "questions_answered_count": questions_answered,
+                "unattributed_answer_count": unattributed_answers,
+                "changeset_count": changesets,
                 "reported_changeset_count": reported_changesets,
                 "note_count": notes,
                 "unattributed_note_count": unattributed_notes,
-                "contribution_count": quest_answers + notes,
+                "contribution_count": questions_answered + notes,
                 "contributor_count": len(user_contributions),
             }
         )
         if stats.get("redact_note_content") is True:
             events[-1]["redact_note_content"] = True
-        total_quest_answers += quest_answers
+        total_questions_answered += questions_answered
+        total_unattributed_answers += unattributed_answers
+        total_changesets += changesets
         total_reported_changesets += reported_changesets
         total_notes += notes
         total_unattributed_notes += unattributed_notes
@@ -411,9 +502,14 @@ def aggregate_reports(
             user = contribution["user"]
             totals = contributor_totals.setdefault(
                 user,
-                {"quest_answer_count": 0, "note_count": 0},
+                {
+                    "questions_answered_count": 0,
+                    "changeset_count": 0,
+                    "note_count": 0,
+                },
             )
-            totals["quest_answer_count"] += contribution["quest_answer_count"]
+            totals["questions_answered_count"] += answers_by_user[user]
+            totals["changeset_count"] += contribution["quest_answer_count"]
             totals["note_count"] += contribution["note_count"]
 
         for index, category in enumerate(
@@ -429,7 +525,7 @@ def aggregate_reports(
                     f"{stats_path}: quest_type_breakdown[{index}].category "
                     "must be a string"
                 )
-            label = name or "(unknown)"
+            label = name or "Uncategorized"
             category_counts[label] += _read_count(
                 category.get("count"),
                 f"quest_type_breakdown[{index}].count",
@@ -481,14 +577,17 @@ def aggregate_reports(
     contributors: list[dict[str, str | int]] = [
         {
             "user": user,
-            "quest_answer_count": totals["quest_answer_count"],
+            "questions_answered_count": totals["questions_answered_count"],
+            "changeset_count": totals["changeset_count"],
             "note_count": totals["note_count"],
-            "contribution_count": (totals["quest_answer_count"] + totals["note_count"]),
+            "contribution_count": (
+                totals["questions_answered_count"] + totals["note_count"]
+            ),
         }
         for user, totals in sorted(
             contributor_totals.items(),
             key=lambda item: (
-                -item[1]["quest_answer_count"],
+                -item[1]["questions_answered_count"],
                 -item[1]["note_count"],
                 item[0].casefold(),
                 item[0],
@@ -527,11 +626,12 @@ def aggregate_reports(
         "event_count": len(event_ids),
         "report_count": len(events),
         "contributor_count": len(contributors),
-        "quest_answer_count": total_quest_answers,
-        "changeset_count": total_quest_answers,
+        "questions_answered_count": total_questions_answered,
+        "unattributed_answer_count": total_unattributed_answers,
+        "changeset_count": total_changesets,
         "reported_changeset_count": total_reported_changesets,
-        "legacy_quest_count_mismatch_event_count": (
-            legacy_quest_count_mismatch_event_count
+        "legacy_changeset_mismatch_event_count": (
+            legacy_changeset_mismatch_event_count
         ),
         "note_count": total_notes,
         "unattributed_note_count": total_unattributed_notes,

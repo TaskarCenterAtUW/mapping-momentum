@@ -151,16 +151,13 @@ def _event_report_path(config: dict[str, Any], activity: dict[str, Any]) -> str:
     return f"events/{event_id}/{activity_id}/index.html"
 
 
-def _event_map_feature(
+def _read_anonymized_stats(
     stats_path: Path,
     *,
     event_id: str,
     activity_id: str,
-    event_name: str,
-    activity_name: str,
-    href: str,
-) -> dict[str, Any] | None:
-    """Create one coarse map feature from an anonymized report's markers."""
+) -> dict[str, Any]:
+    """Read one report's stats, requiring the anonymized version."""
     try:
         stats = read_json(stats_path)
     except (OSError, ValueError) as exc:
@@ -173,7 +170,19 @@ def _event_map_feature(
             f"anonymized stats are required for event {event_id!r}, "
             f"activity {activity_id!r}"
         )
+    return stats
 
+
+def _event_map_feature(
+    stats: dict[str, Any],
+    *,
+    event_id: str,
+    activity_id: str,
+    event_name: str,
+    activity_name: str,
+    href: str,
+) -> dict[str, Any] | None:
+    """Create one coarse map feature from an anonymized report's markers."""
     markers_value: object = stats.get("markers")
     if not isinstance(markers_value, list):
         raise PublicationError(
@@ -272,8 +281,9 @@ def _publication_index(
 ) -> str:
     """Render the public landing page from anonymized reports and configs."""
     configs = _published_event_configs(repo_root)
-    event_links: list[dict[str, str]] = []
-    aggregate_links: list[dict[str, str]] = []
+    event_links: list[dict[str, Any]] = []
+    aggregate_links: list[dict[str, Any]] = []
+    answers_by_report: dict[tuple[str, str], int] = {}
     map_features: list[dict[str, Any]] = []
     event_dates_by_id: dict[str, date] = {}
 
@@ -286,11 +296,21 @@ def _publication_index(
             activity_id = require_safe_path_component(activity["id"], "activity id")
             activity_name = str(activity.get("label") or activity_id)
             relative = _event_report_path(config, activity)
+            stats = _read_anonymized_stats(
+                anonymized_root / "events" / event_id / activity_id / "stats.json",
+                event_id=event_id,
+                activity_id=activity_id,
+            )
+            questions_answered = sum(
+                category["total"] for category in stats.get("questions_answered") or []
+            )
+            answers_by_report[event_id, activity_id] = questions_answered
             event_links.append(
                 {
                     "href": relative,
                     "event_name": event_name,
                     "activity_name": activity_name,
+                    "questions_answered": questions_answered,
                     "date_iso": event_date.isoformat(),
                     "date_label": (
                         f"{event_date:%b} {event_date.day}, {event_date.year}"
@@ -298,7 +318,7 @@ def _publication_index(
                 }
             )
             feature = _event_map_feature(
-                anonymized_root / "events" / event_id / activity_id / "stats.json",
+                stats,
                 event_id=event_id,
                 activity_id=activity_id,
                 event_name=event_name,
@@ -321,6 +341,10 @@ def _publication_index(
             {
                 "href": f"aggregates/{aggregate_id}/index.html",
                 "title": aggregate_config["title"],
+                "questions_answered": sum(
+                    answers_by_report[report["event_id"], report["activity_id"]]
+                    for report in aggregate_config["reports"]
+                ),
                 "date_iso": latest_event_date.isoformat(),
                 "date_label": (
                     f"{latest_event_date:%b} "
@@ -337,6 +361,7 @@ def _publication_index(
         app_version=project_version(repo_root),
         event_links=event_links,
         aggregate_links=aggregate_links,
+        questions_answered_total=sum(answers_by_report.values()),
         event_map_data={
             "type": "FeatureCollection",
             "features": map_features,

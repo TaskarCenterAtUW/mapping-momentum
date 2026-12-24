@@ -10,9 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- Showed total questions answered on the landing page and in aggregate reports, which had counted changesets as "quest answers"
+- Opened event report maps with every marker in view
 - Counted only AVIV ScoutRoute edits in event reports, leaving out JOSM and Rapid
 - Left workspace import and merge changesets out of reports by default; `--include-setup-changesets` includes them
 - Restyled reports and the landing page to the TDEI design system; category icon colors on report maps are unchanged
+- Matched the uncategorized icon color on aggregate report maps to event reports, and labeled edits without a category "Uncategorized" throughout
+- Changed notes on report maps from gray to teal, so they stand out from uncategorized items, and the "create" popup tag from teal to blue
+- Made the item type and photo source link easier to read on picture gallery and map popup photos, and enlarged the popup photos
 - Removed redundant activity labels, linked report breadcrumbs to the library, prioritized summary metrics, and standardized bar corners
 - Embedded trimmed fonts in each report
 - Expanded the landing-page map to fill its report card while retaining matching padding
@@ -25,8 +30,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Fixed
 
+- Fixed Panoramax photos missing from picture galleries, map popups, and photo counts, and added photos linked from notes and new features to galleries
 - Paged Workspaces changeset queries past the API's 100-changeset limit, which had dropped the oldest changesets from larger events
 - Fixed reports failing when a workspace's import exceeds the 25 MB download limit
+- Made contributor names scroll the page to the map when selected, and made them easier to tap
+- Fixed map popups being cut off by the edge of the map in event reports
+- Fixed note popups saying "No version data" instead of showing the note's text, date, and photos
+- Fixed contributor bars being hard to see in dark mode, and answer-choice bars in light mode
+- Fixed skipped heading levels in event reports for screen reader users
+- Fit the aggregate contributor table to phone screens
 - Raised the note limit from 100 to 10,000 per workspace, and included notes closed more than 7 days ago
 - Removed the deleted Pierce County event from the all-events aggregate
 

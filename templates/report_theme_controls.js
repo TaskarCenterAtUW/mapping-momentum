@@ -278,7 +278,7 @@
         appendItem(entry[1], colorForCategory(entry[0]), shapes[entry[0]]);
       });
 
-    if (hasNotes) appendItem("Notes", "#5f647a", "cross");
+    if (hasNotes) appendItem("Notes", "#479fa1", "cross");
 
     if (list.childElementCount === 0) {
       var emptyItem = document.createElement("li");

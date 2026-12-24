@@ -156,7 +156,8 @@
     .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--mm-surface); }
     .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--mm-surface); }
     .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--mm-surface); }
-    .mm-popup { font-size: 0.8125rem; max-height: 420px; overflow-y: auto; }
+    #map .maplibregl-popup { z-index: 3; }
+    .mm-popup { font-size: 0.8125rem; max-height: min(420px, var(--mm-popup-max-height, 420px)); overflow-y: auto; }
     .mm-popup-header {
       padding: 0.5rem 3.5rem 0.375rem 0.75rem; background: var(--mm-surface-muted);
       border-bottom: 1px solid var(--mm-border); display: flex; align-items: center; gap: 0.5rem;
@@ -166,8 +167,8 @@
       letter-spacing: 0.05em; padding: 2px 6px; border-radius: 3px; color: #fff;
     }
     .mm-popup-kind--quest { background: var(--mm-accent); color: var(--mm-accent-contrast); }
-    .mm-popup-kind--create { background: #479fa1; }
-    .mm-popup-kind--note { background: #5f647a; }
+    .mm-popup-kind--create { background: #586ab5; }
+    .mm-popup-kind--note { background: #479fa1; color: #1a1e3d; }
     .mm-popup-category { font-weight: 600; color: var(--mm-text); }
     .mm-popup-pager {
       display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem;
@@ -202,38 +203,42 @@
     .mm-popup-tags dd { color: var(--mm-text); word-break: break-all; }
     .mm-popup-diff-old { text-decoration: line-through; color: var(--mm-danger); }
     .mm-popup-diff-new { color: var(--mm-success); }
-    .mm-popup-note-text { padding: 0.375rem 0.75rem 0.5rem; font-style: italic; color: var(--mm-muted); }
+    .mm-popup-note-text { padding: 0.375rem 0.75rem 0.5rem; color: var(--mm-text); overflow-wrap: anywhere; white-space: pre-line; }
     .mm-popup-photos { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0.75rem 0.5rem; }
-    .mm-popup-photo-item { position: relative; flex: 0 0 64px; width: 64px; height: 64px; overflow: hidden; border-radius: 4px; }
+    .mm-popup-photo-item { position: relative; flex: 0 0 128px; width: 128px; height: 128px; overflow: hidden; border-radius: 4px; }
     .mm-popup-photo-btn {
-      position: absolute; inset: 0; z-index: 0; width: 64px; height: 64px;
+      position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%;
       border: none; padding: 0; cursor: pointer; border-radius: 4px; overflow: hidden;
     }
     .mm-popup-photo-btn:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: -2px; }
     .mm-popup-photo-thumb { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .mm-popup-photo-marker, .mm-popup-photo-provider, .mm-popup-photo-locate {
+      position: absolute; z-index: 1;
+      border: 1px solid var(--mm-border); border-radius: var(--mm-radius-pill);
+      color: var(--mm-text);
+      background: color-mix(in srgb, var(--mm-surface-strong) 75%, transparent);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+    }
     .mm-popup-photo-marker, .mm-popup-photo-provider {
-      position: absolute; z-index: 1; overflow: hidden; max-width: calc(100% - 1.5rem);
-      font-size: 0.55rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap;
-      text-shadow: 0 1px 2px var(--mm-surface-strong);
+      overflow: hidden; max-width: calc(100% - 2.1rem); padding: 0.1rem 0.4rem;
+      font-size: 0.6875rem; font-weight: 600; line-height: 1.25;
+      text-overflow: ellipsis; white-space: nowrap;
     }
-    .mm-popup-photo-marker {
-      top: 0.2rem; left: 0.2rem; color: var(--mm-text); pointer-events: none;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.76);
-    }
+    .mm-popup-photo-marker { top: 0.25rem; left: 0.25rem; pointer-events: none; }
     .mm-popup-photo-provider {
-      right: 0.2rem; bottom: 0.2rem; color: var(--mm-text);
-      text-decoration: underline; text-underline-offset: 0.1em;
+      right: 0.25rem; bottom: 0.25rem; display: flex; align-items: center; gap: 0.2rem;
+      max-width: calc(100% - 0.5rem);
+      min-height: 24px; text-decoration: underline; text-underline-offset: 0.15em;
     }
+    .mm-popup-photo-provider::after { content: "\2197"; content: "\2197" / ""; }
+    .mm-popup-photo-provider:hover, .mm-popup-photo-locate:hover { background: var(--mm-primary-soft); }
     .mm-popup-photo-provider:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 1px; }
     .mm-popup-photo-locate {
-      position: absolute; top: 0.15rem; right: 0.15rem; z-index: 2;
-      display: grid; place-items: center; width: 1.125rem; height: 1.125rem; padding: 0.15rem;
-      border: 1px solid var(--mm-border); border-radius: var(--mm-radius-pill);
-      color: var(--mm-text); background: color-mix(in srgb, var(--mm-surface-strong) 82%, transparent);
+      top: 0.25rem; right: 0.25rem; z-index: 2;
+      display: grid; place-items: center; width: 24px; height: 24px; padding: 0.15rem;
       cursor: pointer;
     }
-    .mm-popup-photo-locate svg { display: block; width: 0.75rem; height: 0.75rem; }
-    .mm-popup-photo-locate:hover { background: var(--mm-primary-soft); }
+    .mm-popup-photo-locate svg { display: block; width: 0.875rem; height: 0.875rem; }
     .mm-popup-photo-locate:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 1px; }
     .mm-no-data-popup { padding: 0.5rem 0.75rem; color: var(--mm-muted); }
 
@@ -244,7 +249,7 @@
       background: var(--mm-surface); border: 1px solid var(--mm-border); border-radius: 8px; padding: 1rem;
     }
     .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
-    .card-header h3 {
+    .card-header h2 {
       font-size: 0.6875rem; font-weight: 800; text-transform: uppercase;
       letter-spacing: 0.08em; color: var(--mm-muted);
     }
@@ -260,11 +265,12 @@
     .bar-cell { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
     .bar-track { display: block; width: 100%; height: 0.875rem; min-width: 2px; overflow: visible; border-radius: var(--mm-radius-pill); }
     .bar-fill { display: block; height: 100%; border-radius: inherit; background-color: currentColor; }
-    .bar-track--contributors { color: #32006e; }
+    .bar-track--contributors { color: var(--mm-primary); }
     .bar-track--quests { color: var(--mm-accent); }
     .bar-track--features { color: #586ab5; }
     .bar-track--questions { color: #479fa1; }
-    .bar-track--choices { color: #59c3c8; }
+    .bar-track--choices { color: #3b8a8c; }
+    :root[data-theme="dark"] .bar-track--choices { color: #59c3c8; }
     .bar-value { min-width: 2rem; text-align: right; font-variant-numeric: tabular-nums; }
     .photo-cell { width: 3.5rem; text-align: right; white-space: nowrap; }
     .no-data { color: var(--mm-muted); font-size: 0.875rem; padding: 0.5rem 0; font-style: italic; }
@@ -272,7 +278,7 @@
     /* --- Questions Answered (C13) --- */
     .questions-section { background: var(--mm-surface); border: 1px solid var(--mm-border); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
     .questions-section .section-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
-    .questions-section .section-header h3 {
+    .questions-section .section-header h2 {
       font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mm-muted);
     }
     .cat-details { border-bottom: 1px solid var(--mm-border); }
@@ -595,7 +601,7 @@
       </div>
       <aside class="card location-photo-card" aria-labelledby="location-photo-heading">
         <div class="card-header">
-          <h3 id="location-photo-heading">Picture Gallery</h3>
+          <h2 id="location-photo-heading">Picture Gallery</h2>
           <span class="card-count" id="location-photo-count" aria-live="polite">0</span>
         </div>
         <p class="location-photo-description">Geolocated photos linked to event notes and map features.</p>
@@ -612,7 +618,7 @@
         {# C12: Contributors #}
         <section class="card" aria-labelledby="cb-heading">
           <div class="card-header">
-            <h3 id="cb-heading" tabindex="-1">Contributors</h3>
+            <h2 id="cb-heading" tabindex="-1">Contributors</h2>
             <span class="card-count">{{ stats.contributors_breakdown | length if stats.contributors_breakdown else 0 }}</span>
           </div>
           {% if stats.contributors_breakdown %}
@@ -645,7 +651,7 @@
         {# C10: Quest Types #}
         <section class="card" aria-labelledby="qt-heading">
           <div class="card-header">
-            <h3 id="qt-heading">Quest Types</h3>
+            <h2 id="qt-heading">Quest Types</h2>
             <span class="card-count">{{ stats.quest_type_breakdown | sum(attribute='count') if stats.quest_type_breakdown else 0 }}</span>
           </div>
           {% if stats.quest_type_breakdown %}
@@ -654,7 +660,7 @@
             <tbody>
             {% set qt_max = stats.quest_type_breakdown | map(attribute='count') | max %}
             {% for e in stats.quest_type_breakdown %}
-            <tr><td>{{ e.category or '(unknown)' }}</td><td><div class="bar-cell"><span class="bar-track bar-track--quests" aria-hidden="true"><span class="bar-fill" style="width: {{ (e.count / qt_max * 100) if qt_max else 0 }}%;"></span></span><strong class="bar-value">{{ e.count }}</strong></div></td><td class="photo-cell">{% if e.photo_count %}{{ e.photo_count }}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
+            <tr><td>{{ e.category or 'Uncategorized' }}</td><td><div class="bar-cell"><span class="bar-track bar-track--quests" aria-hidden="true"><span class="bar-fill" style="width: {{ (e.count / qt_max * 100) if qt_max else 0 }}%;"></span></span><strong class="bar-value">{{ e.count }}</strong></div></td><td class="photo-cell">{% if e.photo_count %}{{ e.photo_count }}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
             {% endfor %}
             </tbody>
           </table>
@@ -663,7 +669,7 @@
             <thead><tr><th>Category</th><th>Count</th><th>Photos</th></tr></thead>
             <tbody>
               {% for e in stats.quest_type_breakdown %}
-              <tr><td>{{ e.category or '(unknown)' }}</td><td>{{ e.count }}</td><td>{{ e.photo_count or '—' }}</td></tr>
+              <tr><td>{{ e.category or 'Uncategorized' }}</td><td>{{ e.count }}</td><td>{{ e.photo_count or '—' }}</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -675,7 +681,7 @@
         {# C11: Features Created #}
         <section class="card" aria-labelledby="fc-heading">
           <div class="card-header">
-            <h3 id="fc-heading" tabindex="-1">Features Created</h3>
+            <h2 id="fc-heading" tabindex="-1">Features Created</h2>
             <span class="card-count">{{ stats.features_created | sum(attribute='count') if stats.features_created else 0 }}</span>
           </div>
           {% if stats.features_created %}
@@ -709,7 +715,7 @@
       {% set qa_total = stats.questions_answered | sum(attribute='total') if stats.questions_answered else 0 %}
       <section class="questions-section" aria-labelledby="qa-heading">
         <div class="section-header">
-          <h3 id="qa-heading" tabindex="-1">Questions Answered</h3>
+          <h2 id="qa-heading" tabindex="-1">Questions Answered</h2>
           <span class="card-count">{{ qa_total }} total</span>
         </div>
         {% if stats.questions_answered %}
@@ -858,7 +864,7 @@
             : '';
           var kind = marker.kind === 'note' ? 'note' : 'quest';
           var shape = kind === 'note' ? 'cross' : (markerShapes[category] || 'hexagon');
-          var color = kind === 'note' ? '#5f647a' : categoryColor(marker.category);
+          var color = kind === 'note' ? '#479fa1' : categoryColor(marker.category);
           return {
             type: 'Feature',
             id: index,
@@ -1110,6 +1116,8 @@
         if (markerHasContributor(marker, user)) matchingFeatureIds.push(index);
       });
       if (matchingFeatureIds.length === 0) return;
+      // Bring the map into view; keyboard focus stays on the contributor's name.
+      document.getElementById('map').parentElement.scrollIntoView({ block: 'nearest' });
 
       selectedContributorFeatureIds.forEach(function (featureId) {
         setMarkerFeatureState(featureId, 'contributorSelected', false);
@@ -1168,6 +1176,63 @@
       });
     }
 
+    // The part of the map that the style picker, legend, and credits leave clear.
+    function popupSafeArea(popupWidth) {
+      var gap = 8;
+      var box = document.getElementById('map').getBoundingClientRect();
+      var credits = document.querySelector('.map-attribution').getBoundingClientRect();
+      var legend = document.querySelector('.map-legend');
+      var area = {
+        left: box.left + gap,
+        right: box.right - gap,
+        top: stylePicker.getBoundingClientRect().bottom + gap,
+        bottom: Math.min(box.bottom, credits.top) - gap
+      };
+      var besideLegend = Math.max(
+        legend.getBoundingClientRect().right,
+        legend.open ? document.getElementById('map-legend-items').getBoundingClientRect().right : 0
+      ) + gap;
+      if (area.right - besideLegend >= popupWidth) {
+        area.left = besideLegend;
+      } else {
+        // Too narrow to sit side by side, so fold the legend and stay above it.
+        legend.open = false;
+        area.bottom = Math.min(area.bottom, legend.getBoundingClientRect().top - gap);
+      }
+      return area;
+    }
+
+    // Shift the map, without zooming, until the whole popup is visible.
+    // MapLibre can move a popup to another side of its marker during the
+    // shift, so check the result a limited number of times.
+    function keepPopupInView(popup, passesLeft) {
+      var el = popup.getElement();
+      if (!map || !el || activeMarkerPopup !== popup) return;
+      // Opening a popup focuses its close button, which can scroll the map's
+      // own container. Undo that first so the popup is measured where it belongs.
+      [map.getContainer(), document.getElementById('map-wrapper')].forEach(function (box) {
+        box.scrollTop = 0;
+        box.scrollLeft = 0;
+      });
+      var area = popupSafeArea(el.getBoundingClientRect().width);
+      var tipAndBorder = 12;
+      document.getElementById('map').style.setProperty(
+        '--mm-popup-max-height',
+        Math.max(120, Math.floor(area.bottom - area.top - tipAndBorder)) + 'px'
+      );
+      popup.setLngLat(popup.getLngLat());
+
+      var rect = el.getBoundingClientRect();
+      var dx = rect.left < area.left ? rect.left - area.left : Math.max(0, rect.right - area.right);
+      var dy = rect.top < area.top ? rect.top - area.top : Math.max(0, rect.bottom - area.bottom);
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      map.panBy([dx, dy], { duration: 250 });
+      if (passesLeft <= 1) return;
+      var checkAgain = function () { keepPopupInView(popup, passesLeft - 1); };
+      if (map.isMoving()) map.once('moveend', checkAgain);
+      else checkAgain();
+    }
+
     function openMarkerPopup(marker) {
       removeGeomLayer();
       if (activeMarkerPopup) activeMarkerPopup.remove();
@@ -1183,29 +1248,29 @@
         .addTo(map);
       attachPopupListeners(popup, marker);
       if (marker.geom && marker.geom.length > 1) addGeomLayer(marker.geom);
+      keepPopupInView(popup, 3);
     }
 
     if (typeof maplibregl !== 'undefined') {
-      // Compute map centre from markers bounding box
       var markerFeatures = createMarkerFeatureCollection(markers);
-      var mapCenter = [-98.35, 39.50], mapZoom = 3;
-      if (markers.length > 0) {
-        var lons = markers.map(function(m){ return m.lon; });
-        var lats = markers.map(function(m){ return m.lat; });
-        mapCenter = [
-          (Math.min.apply(null,lons) + Math.max.apply(null,lons)) / 2,
-          (Math.min.apply(null,lats) + Math.max.apply(null,lats)) / 2
-        ];
-        mapZoom = 14;
-      }
-
-      map = new maplibregl.Map({
+      var mapOptions = {
         container: 'map',
         style: OPENFREEMAP_STYLES[stylePicker.value],
-        center: mapCenter,
-        zoom: mapZoom,
+        center: [-98.35, 39.50],
+        zoom: 3,
         attributionControl: false,
-      });
+      };
+      if (markers.length > 0) {
+        // Open with every marker in view.
+        var initialBounds = new maplibregl.LngLatBounds();
+        markers.forEach(function (marker) {
+          initialBounds.extend([marker.lon, marker.lat]);
+        });
+        mapOptions.bounds = initialBounds;
+        mapOptions.fitBoundsOptions = { padding: 48, maxZoom: 14 };
+      }
+
+      map = new maplibregl.Map(mapOptions);
       map.addControl(new maplibregl.NavigationControl(), 'top-left');
 
       stylePicker.addEventListener('change', function () {
@@ -1274,8 +1339,17 @@
 
       addPhotoLinks(tags['ext:kartaview_url'], 'KartaView');
       addPhotoLinks(tags['ext:street_images'], 'Panoramax');
+      imageUrlTagValues(tags).forEach(function (value) { addPhotoLinks(value); });
+      addPhotoLinks(version.text);
       if (photos.length === 0) addPhotoLinks(version.photos || [], 'KartaView');
       return photos;
+    }
+
+    // Photo links in a note are shown as thumbnails, so leave them out of its text.
+    function noteTextWithoutPhotoLinks(text) {
+      return String(text || '').replace(/https?:\/\/[^\s"'<>]+/gi, function (link) {
+        return collectPhotoLinks(link).length > 0 ? '' : link;
+      }).trim();
     }
 
     function mapPinIcon() {
@@ -1293,13 +1367,14 @@
     function buildPopupHTML(m, vIdx) {
       var versions = m.versions || [];
       var markerPhotoEntries = getVersionPhotoEntries({ tags: m.tags || {}, photos: m.photos || [] });
-      var v = versions.length > 0 ? versions[vIdx] : ((m.user || markerPhotoEntries.length > 0) ? {
+      var v = versions.length > 0 ? versions[vIdx] : ((m.kind === 'note' || m.user || markerPhotoEntries.length > 0) ? {
         action: 'note',
         user: m.user,
         timestamp: m.timestamp || '',
         tags: m.tags || {},
         readable: {},
-        photos: m.photos || []
+        photos: m.photos || [],
+        text: m.kind === 'note' ? m.text : ''
       } : null);
       var html = '<div class="mm-popup">';
 
@@ -1322,13 +1397,15 @@
 
       if (v) {
         html += '<div class="mm-popup-meta">';
-        html += '<span><strong>Submitted by:</strong> ' +
-          esc(v.user || 'Unknown contributor') + '</span>';
+        if (v.user || m.kind !== 'note') {
+          html += '<span><strong>Submitted by:</strong> ' +
+            esc(v.user || 'Unknown contributor') + '</span>';
+        }
         if (v.timestamp) {
-          html += '<span><strong>Edited:</strong> ' +
+          html += '<span><strong>' + (m.kind === 'note' ? 'Added' : 'Edited') + ':</strong> ' +
             esc(v.timestamp.replace('T', ' ').replace('Z', ' UTC')) + '</span>';
         }
-        if (v.action) {
+        if (v.action && m.kind !== 'note') {
           html += '<span><strong>Action:</strong> ' + esc(v.action) + '</span>';
         }
         if (v.changeset) {
@@ -1423,14 +1500,15 @@
         }
 
         // Note body
-        if (m.kind === 'note' && m.text) {
-          html += '<p class="mm-popup-note-text">' + esc(m.text) + '</p>';
+        var noteText = m.kind === 'note' ? noteTextWithoutPhotoLinks(m.text) : '';
+        if (noteText) {
+          html += '<p class="mm-popup-note-text">' + esc(noteText) + '</p>';
         }
 
         // Per-version KartaView and Panoramax photos (C9)
         var vPhotos = getVersionPhotoEntries(v);
         if (vPhotos.length > 0) {
-          var photoLocationLabel = m.kind === 'note' ? 'Note' : (m.category || 'Map feature');
+          var photoLocationLabel = m.kind === 'note' ? 'Note' : (m.category || 'Uncategorized');
           html += '<div class="mm-popup-photos" role="group" aria-label="' + esc(photoLocationLabel) + ' photos">';
           vPhotos.forEach(function (photo, idx) {
             var photoCaption = photoLocationLabel + ' · ' + photo.provider;
@@ -1519,6 +1597,7 @@
             if (newIdx < 0 || newIdx >= (m.versions || []).length) return;
             popup.setHTML(buildPopupHTML(m, newIdx));
             attachPopupListeners(popup, m);
+            keepPopupInView(popup, 3);
             return;
           }
           // Quest ⇆ Tags toggle
@@ -1534,6 +1613,7 @@
             if (questDiv) questDiv.hidden = (view !== 'quest');
             if (diffDiv)  diffDiv.hidden  = (view !== 'diff');
             if (rawDiv)   rawDiv.hidden   = (view !== 'tags');
+            keepPopupInView(popup, 3);
             return;
           }
           // Map pin over a popup photo
@@ -1591,6 +1671,7 @@
       btnExpand.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       btnExpand.setAttribute('aria-label', expanded ? 'Collapse map' : 'Expand map to full screen');
       if (map) map.resize();
+      if (activeMarkerPopup) keepPopupInView(activeMarkerPopup, 3);
     });
 
     // -------------------------------------------------------------------------
@@ -1624,7 +1705,7 @@
           openModal(photos.map(function (u) { return { src: u, caption: '' }; }), idx, btn);
         });
         var img = document.createElement('img');
-        img.src = url;
+        img.src = photoProvider(url) === 'Panoramax' ? panoramaxThumbnail(url) : url;
         img.alt = '';
         img.className = 'q-gallery-thumb';
         img.loading = 'lazy';
@@ -1711,12 +1792,21 @@
     // -------------------------------------------------------------------------
     // LOCATION PHOTO GALLERY — only KartaView and Panoramax marker sources
     // -------------------------------------------------------------------------
-    function isSupportedPhotoHost(host) {
-      host = host.toLowerCase();
-      return host === 'kartaview.org' || host.endsWith('.kartaview.org') ||
+    // Panoramax servers can run on any host, so recognize their picture API path.
+    var PANORAMAX_PICTURE_PATH = /^\/api\/pictures\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/|$)/i;
+
+    function isSupportedPhotoUrl(url) {
+      var host = url.hostname.toLowerCase();
+      return PANORAMAX_PICTURE_PATH.test(url.pathname) || host === 'kartaview.org' || host.endsWith('.kartaview.org') ||
         host === 'openstreetcam.org' || host.endsWith('.openstreetcam.org') ||
         host === 'panoramax.xyz' || host.endsWith('.panoramax.xyz') ||
         host === 'panoramax.openstreetmap.fr' || host.endsWith('.panoramax.openstreetmap.fr');
+    }
+
+    function imageUrlTagValues(tags) {
+      return Object.keys(tags).filter(function (key) {
+        return /^ext:image_url\d*$/.test(key);
+      }).sort().map(function (key) { return tags[key]; });
     }
 
     function collectPhotoLinks(value) {
@@ -1753,7 +1843,7 @@
           var clean = candidate.replace(/[),.;\]}]+$/, '');
           try {
             var url = new URL(clean);
-            if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !isSupportedPhotoHost(url.hostname)) return;
+            if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !isSupportedPhotoUrl(url)) return;
             if (!seen[url.href]) {
               seen[url.href] = true;
               links.push(url.href);
@@ -1767,14 +1857,23 @@
     }
 
     function photoProvider(url, fallback) {
-      var host = '';
-      try { host = new URL(url).hostname.toLowerCase(); } catch (ignore) {}
+      var host = '', path = '';
+      try {
+        var parsedUrl = new URL(url);
+        host = parsedUrl.hostname.toLowerCase();
+        path = parsedUrl.pathname;
+      } catch (ignore) {}
       if (host.indexOf('kartaview.org') !== -1 || host.indexOf('openstreetcam.org') !== -1) return 'KartaView';
-      if (host.indexOf('panoramax') !== -1) return 'Panoramax';
+      if (host.indexOf('panoramax') !== -1 || PANORAMAX_PICTURE_PATH.test(path)) return 'Panoramax';
       return fallback || 'Street imagery';
     }
 
     function panoramaxThumbnail(url) {
+      try {
+        var apiUrl = new URL(url);
+        var apiPicture = apiUrl.pathname.match(PANORAMAX_PICTURE_PATH);
+        if (apiPicture) return apiUrl.origin + '/api/pictures/' + apiPicture[1] + '/thumb.jpg';
+      } catch (ignore) {}
       if (/\.(?:avif|gif|jpe?g|png|webp)(?:[?#]|$)/i.test(url)) return url;
       try {
         var photoUrl = new URL(url);
@@ -1807,7 +1906,7 @@
       var seenAtLocation = Object.create(null);
       (STATS.markers || []).forEach(function (marker) {
         var markerTags = marker.tags || {};
-        var locationLabel = marker.kind === 'note' ? 'Note' : (marker.category || 'Map feature');
+        var locationLabel = marker.kind === 'note' ? 'Note' : (marker.category || 'Uncategorized');
         var markerIndex = markers.indexOf(marker);
 
         function addPhotos(raw, providerHint) {
@@ -1831,10 +1930,13 @@
 
         addPhotos(markerTags['ext:kartaview_url'], 'KartaView');
         addPhotos(markerTags['ext:street_images'], 'Panoramax');
+        imageUrlTagValues(markerTags).forEach(function (value) { addPhotos(value); });
+        if (marker.kind === 'note') addPhotos(marker.text);
         (marker.versions || []).forEach(function (version) {
           var versionTags = version.tags || {};
           addPhotos(versionTags['ext:kartaview_url'], 'KartaView');
           addPhotos(versionTags['ext:street_images'], 'Panoramax');
+          imageUrlTagValues(versionTags).forEach(function (value) { addPhotos(value); });
         });
       });
 

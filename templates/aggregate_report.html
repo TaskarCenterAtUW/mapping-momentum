@@ -232,6 +232,7 @@
       font-variant-numeric: tabular-nums;
     }
     .table-scroll { overflow-x: auto; }
+    .note-popup-text { overflow-wrap: anywhere; white-space: pre-line; }
     .no-data {
       padding: 0.5rem 0;
       color: var(--mm-muted);
@@ -268,7 +269,6 @@
       body { padding: 0.75rem; }
       .page-header { padding: 1rem; }
       .content-grid { grid-template-columns: 1fr; }
-      .contributor-table { min-width: 480px; }
     }
     /* MM_JINJA_EMBED_BEGIN {% include "report_theme.css" %} MM_JINJA_EMBED_END */
   </style>
@@ -351,8 +351,8 @@
         <span class="metric-label">Contributors</span>
       </a>
       <a class="metric-card" href="#events-heading">
-        <span class="metric-value">{{ stats.quest_answer_count }}</span>
-        <span class="metric-label">Quest answers</span>
+        <span class="metric-value">{{ stats.questions_answered_count }}</span>
+        <span class="metric-label">Questions answered</span>
       </a>
       <a class="metric-card" href="#events-heading">
         <span class="metric-value">{{ stats.note_count }}</span>
@@ -393,9 +393,9 @@
               <span class="bar-fill" style="width: {{ (event.contribution_count / stats.max_event_contribution_count * 100) if stats.max_event_contribution_count else 0 }}%;"></span>
             </div>
             <p class="event-breakdown">
-              {{ event.quest_answer_count }} quest answers
-              {% if event.quest_answer_count != event.reported_changeset_count %}
-              (legacy stat: {{ event.reported_changeset_count }} changesets)
+              {{ event.questions_answered_count }} questions answered
+              {% if event.unattributed_answer_count %}
+              ({{ event.unattributed_answer_count }} unattributed)
               {% endif %}
               · {{ event.note_count }} notes
               {% if event.unattributed_note_count %}
@@ -474,11 +474,11 @@
       {% if stats.contributions_by_user %}
       <div class="table-scroll">
         <table class="contributor-table" data-contributor-table>
-          <caption class="sr-only">Combined quest answers and notes by contributor</caption>
+          <caption class="sr-only">Questions answered and notes by contributor</caption>
           <thead>
             <tr>
               <th scope="col">Contributor</th>
-              <th scope="col" class="numeric">Quest answers</th>
+              <th scope="col" class="numeric">Questions answered</th>
               <th scope="col" class="numeric">Notes</th>
               <th scope="col" class="numeric">Total</th>
             </tr>
@@ -487,7 +487,7 @@
             {% for contributor in stats.contributions_by_user %}
             <tr data-contributor-user="{{ contributor.user }}">
               <td><button class="contributor-map-button" type="button" aria-label="Show map contributions by {{ contributor.user }}">{{ contributor.user }}</button></td>
-              <td class="numeric">{{ contributor.quest_answer_count }}</td>
+              <td class="numeric">{{ contributor.questions_answered_count }}</td>
               <td class="numeric">{{ contributor.note_count }}</td>
               <td class="numeric">{{ contributor.contribution_count }}</td>
             </tr>
@@ -500,13 +500,10 @@
       {% endif %}
     </section>
 
-    {% if stats.legacy_quest_count_mismatch_event_count %}
+    {% if stats.unattributed_answer_count %}
     <p class="report-note" role="note">
-      Some legacy source stats contain changeset totals that differ from their
-      per-user marker histories. This report uses the marker-history totals
-      ({{ stats.quest_answer_count }} quest answers) so contributor totals
-      reconcile; the source stats report {{ stats.reported_changeset_count }}
-      changesets.
+      {{ stats.unattributed_answer_count }} questions answered are included in
+      the total but could not be attributed to individual contributors.
     </p>
     {% endif %}
     {% if stats.unattributed_note_count %}
@@ -518,7 +515,7 @@
     {% endif %}
     <p class="report-note">
       Contributors are matched across reports by their exact username.
-      Quest answers are summed per report; notes are counted separately.
+      Questions answered are summed per report; notes are counted separately.
     </p>
   </main>
 
@@ -567,7 +564,7 @@
       }
 
       function markerColor(marker) {
-        if (marker.kind === 'note') return '#5f647a';
+        if (marker.kind === 'note') return '#479fa1';
         if (categoryColors[marker.category]) return categoryColors[marker.category];
         let hash = 0;
         const category = marker.category || '';
@@ -576,7 +573,7 @@
         }
         return category
           ? 'hsl(' + (Math.abs(hash) % 360) + ',55%,42%)'
-          : '#32006e';
+          : '#5f647a';
       }
 
       const markers = (STATS.markers || []).filter(function (marker) {
@@ -829,6 +826,8 @@
           if (markerHasContributor(marker, user)) matchingFeatureIds.push(index);
         });
         if (matchingFeatureIds.length === 0) return;
+        // Bring the map into view; keyboard focus stays on the contributor's name.
+        document.getElementById('map').parentElement.scrollIntoView({ block: 'nearest' });
 
         selectedContributorFeatureIds.forEach(function (featureId) {
           setMarkerFeatureState(featureId, 'contributorSelected', false);
@@ -851,13 +850,25 @@
         }
       }
 
+      function notePopupHtml(marker) {
+        // Links are left out here; event reports show linked photos.
+        const text = String(marker.text || '')
+          .replace(/https?:\/\/[^\s"'<>]+/gi, '').trim();
+        const added = String(marker.timestamp || '')
+          .replace('T', ' ').replace('Z', ' UTC');
+        return '<br>Note' +
+          (added ? '<br>Added: ' + escapeHtml(added) : '') +
+          (text ? '<br><span class="note-popup-text">' + escapeHtml(text) + '</span>' : '');
+      }
+
       function openPopup(marker) {
         if (activeMarkerPopup) activeMarkerPopup.remove();
 
         const popupText = '<strong>' +
           escapeHtml(marker.event_name || 'Event') + '</strong><br>' +
           escapeHtml(marker.activity_label || '') +
-          (marker.category ? '<br>' + escapeHtml(marker.category) : '');
+          (marker.kind === 'note' ? notePopupHtml(marker)
+            : (marker.category ? '<br>' + escapeHtml(marker.category) : ''));
         const popup = new maplibregl.Popup({ closeButton: true, offset: 8 })
           .setLngLat([marker.lon, marker.lat])
           .setHTML(popupText);

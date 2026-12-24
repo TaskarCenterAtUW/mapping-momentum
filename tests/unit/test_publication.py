@@ -602,6 +602,28 @@ def test_publication_index_embeds_coarse_medians_from_anonymized_stats(
     assert "private-marker-detail" not in index
 
 
+def test_publication_index_shows_questions_answered(tmp_path: Path) -> None:
+    """List each report's questions answered and the total across events."""
+    event_id = "2026-01-01-answers"
+    _ensure_project_version(tmp_path)
+    _event_config(tmp_path, event_id)
+    anonymized_root = tmp_path / "anonymized"
+    relative = f"events/{event_id}/aviv-scoutroute/index.html"
+    _write_anonymized_report(anonymized_root, relative)
+    stats_path = (anonymized_root / relative).with_name("stats.json")
+    stats = json.loads(stats_path.read_text(encoding="utf-8"))
+    stats["changeset_count"] = 7
+    stats["questions_answered"] = [{"category": "Curbs", "total": 1200}, {"total": 34}]
+    stats_path.write_text(json.dumps(stats), encoding="utf-8")
+
+    index = publication._publication_index(tmp_path, anonymized_root)
+
+    assert (
+        '<span class="landing-report-answers">1,234 questions answered</span>' in index
+    )
+    assert "1,234 questions answered / 1 events" in index
+
+
 def test_publication_index_matches_report_map_presentation(
     tmp_path: Path,
 ) -> None:

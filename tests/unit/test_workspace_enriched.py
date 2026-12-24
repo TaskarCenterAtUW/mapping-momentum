@@ -57,6 +57,7 @@ fetch_changesets / fetch_changeset_xml / fetch_notes:
 from __future__ import annotations
 
 import base64
+import json
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from math import isclose
@@ -699,6 +700,20 @@ def test_extract_photos_absent_returns_empty() -> None:
 def test_extract_photos_present_returns_url() -> None:
     tags = {PHOTO_TAG_KEY: "https://example.com/photo.jpg"}
     assert extract_photos(tags) == ["https://example.com/photo.jpg"]
+
+
+def test_extract_photos_reads_panoramax_tags() -> None:
+    """Collect Panoramax photos from street image and numbered image tags."""
+    first = "https://photos.example/api/pictures/1/hd.jpg"
+    second = "https://photos.example/api/pictures/2/hd.jpg"
+    third = "https://photos.example/api/pictures/3/hd.jpg"
+    tags = {
+        "ext:street_images": json.dumps([first, second]),
+        "ext:image_url1": third,
+        "ext:image_url2": first,
+    }
+
+    assert extract_photos(tags) == [first, second, third]
 
 
 def test_extract_photos_custom_key() -> None:

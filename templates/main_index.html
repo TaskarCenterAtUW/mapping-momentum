@@ -424,6 +424,11 @@
       font-weight: 650;
     }
 
+    .landing-report-answers {
+      color: var(--mm-text);
+      font-weight: 650;
+    }
+
     .landing-report-meta-label {
       font-size: 0.62rem;
       letter-spacing: 0.03em;
@@ -600,7 +605,7 @@
               <p class="landing-section-intro">Browse recent events and combined reports.</p>
           </div>
             <p class="card-count">
-              {{ event_links|length }} events / {{ aggregate_links|length }} aggregates
+              {{ "{:,}".format(questions_answered_total) }} questions answered / {{ event_links|length }} events / {{ aggregate_links|length }} aggregates
             </p>
         </div>
 
@@ -620,6 +625,7 @@
                       {% endif %}
                     </span>
                     <span class="landing-report-meta">
+                      <span class="landing-report-answers">{{ "{:,}".format(report.questions_answered) }} question{{ "" if report.questions_answered == 1 else "s" }} answered</span>
                       <time datetime="{{ report.date_iso }}">{{ report.date_label }}</time>
                     </span>
                   </a>
@@ -644,6 +650,7 @@
                       <span class="landing-report-name">{{ report.title }}</span>
                     </span>
                     <span class="landing-report-meta">
+                      <span class="landing-report-answers">{{ "{:,}".format(report.questions_answered) }} question{{ "" if report.questions_answered == 1 else "s" }} answered</span>
                       <span class="landing-report-meta-label">Latest event</span>
                       <time datetime="{{ report.date_iso }}" aria-label="Latest included event: {{ report.date_label }}">
                         {{ report.date_label }}

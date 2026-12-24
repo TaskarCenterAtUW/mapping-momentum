@@ -601,8 +601,8 @@ a:hover {
 }
 
 .section-heading h2,
-.card-header h3,
-.questions-section .section-header h3,
+.card-header h2,
+.questions-section .section-header h2,
 .media-section h2 {
   margin: 0;
   color: var(--mm-heading);
@@ -642,6 +642,7 @@ a:hover {
 }
 
 .map-wrapper {
+  scroll-margin: 1rem;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -777,20 +778,24 @@ a:hover {
   position: absolute;
   z-index: 1;
   overflow: hidden;
-  max-width: calc(100% - 2.2rem);
-  font-size: 0.625rem;
+  max-width: calc(100% - 2.5rem);
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-pill);
+  color: var(--mm-text);
+  background: color-mix(in srgb, var(--mm-surface-strong) 75%, transparent);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  font-size: 0.75rem;
+  font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-shadow: 0 1px 2px var(--mm-surface-strong);
 }
 
 .location-photo-marker {
   top: 0.35rem;
   left: 0.35rem;
-  color: var(--mm-text);
   pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.76);
 }
 
 .location-photo-provider {
@@ -798,11 +803,20 @@ a:hover {
   right: 0.35rem;
   display: flex;
   align-items: center;
+  gap: 0.2rem;
+  max-width: calc(100% - 0.7rem);
   min-height: 24px;
-  padding: 0 0.2rem;
-  color: var(--mm-text);
   text-decoration: underline;
-  text-underline-offset: 0.1em;
+  text-underline-offset: 0.15em;
+}
+
+.location-photo-provider::after {
+  content: "\2197";
+  content: "\2197" / "";
+}
+
+.location-photo-provider:hover {
+  background: var(--mm-primary-soft);
 }
 
 .location-photo-locate {
@@ -818,7 +832,7 @@ a:hover {
   border: 1px solid var(--mm-border);
   border-radius: var(--mm-radius-pill);
   color: var(--mm-text);
-  background: color-mix(in srgb, var(--mm-surface-strong) 82%, transparent);
+  background: color-mix(in srgb, var(--mm-surface-strong) 75%, transparent);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
   cursor: pointer;
 }
@@ -1105,6 +1119,12 @@ a:hover {
 
 .contributor-map-button {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  /* Meet the 24px target size; the margin keeps rows level with other tables. */
+  min-width: 24px;
+  min-height: 24px;
+  margin: -1.5px 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1421,7 +1441,8 @@ a:hover {
   }
 
   .location-photo-grid {
-    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+    /* Wide enough for the longest photo labels. */
+    grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
   }
 }
 
@@ -1432,6 +1453,13 @@ a:hover {
 
   .report-brand-subtitle {
     max-width: 17rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .contributor-table th,
+  .contributor-table td {
+    padding-inline: 0.35rem;
   }
 }
 
