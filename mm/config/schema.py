@@ -8,7 +8,8 @@ authoritative source.
 v1.1 adds quest_definition_url (required per workspace activity, enforced by
 the loader), quest_definition_retrieval_date (optional metadata), report
 (optional display overrides), and optional report media/content fields. v1.2
-adds the optional event-level redact_note_content setting.
+adds the optional event-level redact_note_content setting. v1.3 adds the
+optional activity-level editors setting.
 """
 
 import re
@@ -24,7 +25,7 @@ SLUG_PATTERN = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
 # ---------------------------------------------------------------------------
 # Supported schema versions and config types
 # ---------------------------------------------------------------------------
-SUPPORTED_SCHEMA_VERSIONS = {"1.1", "1.2"}
+SUPPORTED_SCHEMA_VERSIONS = {"1.1", "1.2", "1.3"}
 SUPPORTED_CONFIG_TYPES = {"event"}  # v1 only; "project" is future
 
 # ---------------------------------------------------------------------------
@@ -53,6 +54,30 @@ TIME_WINDOW_SCHEMA: dict[str, Any] = {
             "type": "string",
             "description": "ISO 8601 UTC timestamp for the end of this window.",
         },
+    },
+}
+
+_EDITOR_NAMES_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "minItems": 1,
+    "items": {"type": "string", "pattern": r"\S"},
+}
+
+EDITORS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "description": (
+        "Available in schema 1.3. Count only edits from the editors in 'allow',"
+        " or all edits except those from the editors in 'disallow'. Names match"
+        " the start of the changeset's created_by tag, ignoring case and any"
+        " version that follows. 'AVIV ScoutRoute' also covers the other names"
+        " the app records."
+    ),
+    "minProperties": 1,
+    "maxProperties": 1,
+    "additionalProperties": False,
+    "properties": {
+        "allow": _EDITOR_NAMES_SCHEMA,
+        "disallow": _EDITOR_NAMES_SCHEMA,
     },
 }
 
@@ -99,6 +124,7 @@ WORKSPACE_ACTIVITY_SCHEMA: dict[str, Any] = {
             "description": "TDEI API environment (prod, stage, or dev). Required.",
         },
         "time_window": TIME_WINDOW_SCHEMA,
+        "editors": EDITORS_SCHEMA,
         "quest_definition_url": {
             "type": "string",
             "description": (
@@ -120,7 +146,7 @@ WORKSPACE_ACTIVITY_SCHEMA: dict[str, Any] = {
 
 
 # ---------------------------------------------------------------------------
-# v1.1 and v1.2 optional top-level objects
+# Optional top-level objects
 # ---------------------------------------------------------------------------
 
 REPORT_SCHEMA: dict[str, Any] = {
@@ -287,7 +313,18 @@ EVENT_CONFIG_SCHEMA: dict[str, Any] = {
                     "redact_note_content": False,
                 },
             },
-        }
+        },
+        {
+            "if": {
+                "properties": {"schema_version": {"enum": ["1.1", "1.2"]}},
+                "required": ["schema_version"],
+            },
+            "then": {
+                "properties": {
+                    "activities": {"items": {"properties": {"editors": False}}},
+                },
+            },
+        },
     ],
     "properties": {
         "schema_version": {
@@ -317,7 +354,7 @@ EVENT_CONFIG_SCHEMA: dict[str, Any] = {
         "redact_note_content": {
             "type": "boolean",
             "description": (
-                "Available in schema 1.2. Replace note text with a placeholder "
+                "Available since schema 1.2. Replace note text with a placeholder "
                 "in anonymized reports. Note markers and locations remain visible."
             ),
         },
@@ -326,7 +363,7 @@ EVENT_CONFIG_SCHEMA: dict[str, Any] = {
             "minItems": 1,
             "items": ACTIVITY_SCHEMA,
         },
-        # Optional in both supported schema versions.
+        # Optional in every supported schema version.
         "report": REPORT_SCHEMA,
         "showcase_photos": {
             "type": "array",

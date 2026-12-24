@@ -726,11 +726,13 @@ def test_fetch_changesets_constructs_correct_url() -> None:
             "user": "alice",
             "uid": 10,
             "created_at": "2026-01-20T19:00:00Z",
+            "tags": {"created_by": "Rapid 2.5.6"},
         }
     ]
     body = (
         b'<osm><changeset id="100" uid="10" user="alice" '
-        b'created_at="2026-01-20T19:00:00Z"/></osm>'
+        b'created_at="2026-01-20T19:00:00Z">'
+        b'<tag k="created_by" v="Rapid 2.5.6"/></changeset></osm>'
     )
 
     with _mock_fetch_bytes(body) as mock_fb:
@@ -857,6 +859,22 @@ def test_fetch_notes_constructs_correct_url() -> None:
     assert "api/0.6/notes" in call_url
     assert "bbox=-122.5,49.0,-122.4,49.1" in call_url
     assert mock_fb.call_args.kwargs["timeout"] == 120
+
+
+def test_fetch_notes_overrides_default_limit_and_closed_cutoff() -> None:
+    """Ask for more than 100 notes, including those closed long ago."""
+    bbox = {
+        "min_lon": -122.5,
+        "min_lat": 49.0,
+        "max_lon": -122.4,
+        "max_lat": 49.1,
+    }
+    with _mock_fetch_json(bbox), _mock_fetch_bytes(b"<osm/>") as mock_fb:
+        fetch_notes("prod", 931, "key123")
+
+    query = mock_fb.call_args[0][0].partition("?")[2].split("&")
+    assert "limit=10000" in query
+    assert "closed=-1" in query
 
 
 def test_fetch_notes_sends_auth_headers() -> None:

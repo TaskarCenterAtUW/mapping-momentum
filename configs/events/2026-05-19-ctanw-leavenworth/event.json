@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "type": "event",
   "redact_note_content": false,
   "id": "2026-05-19-ctanw-leavenworth",
@@ -17,6 +17,7 @@
       "project_group_id": "d02ef5fd-3791-4924-af1a-f23d11d9544e",
       "workspace_id": 1596,
       "environment": "prod",
+      "editors": { "allow": ["AVIV ScoutRoute"] },
       "quest_definition_url": "https://raw.githubusercontent.com/TaskarCenterAtUW/asr-quests/refs/heads/main/quests/prod/SCLIO%20Vancouver/NDA%20Vancouver%20Walk%20Roll.json",
       "time_window": {
         "start": "2026-05-18T14:00:00Z",

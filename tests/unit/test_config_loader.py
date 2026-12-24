@@ -191,6 +191,60 @@ def test_redact_note_content_must_be_boolean(tmp_path: Path) -> None:
         load_event_config(p)
 
 
+@pytest.mark.parametrize(
+    "editors", [{"allow": ["AVIV ScoutRoute"]}, {"disallow": ["Rapid", "JOSM"]}]
+)
+def test_v1_3_config_accepts_editors(
+    tmp_path: Path, editors: dict[str, list[str]]
+) -> None:
+    """Accept an allow or disallow list with schema version 1.3."""
+    config = _base_config()
+    config["schema_version"] = "1.3"
+    config["redact_note_content"] = True
+    config["activities"][0]["editors"] = editors
+    loaded = load_event_config(_write_config(tmp_path, config))
+    assert loaded["activities"][0]["editors"] == editors
+
+
+@pytest.mark.parametrize("version", ["1.1", "1.2", "1.3"])
+def test_editors_is_optional(tmp_path: Path, version: str) -> None:
+    """Keep configs without editors valid in every schema version."""
+    config = _base_config()
+    config["schema_version"] = version
+    loaded = load_event_config(_write_config(tmp_path, config))
+    assert "editors" not in loaded["activities"][0]
+
+
+@pytest.mark.parametrize("version", ["1.1", "1.2"])
+def test_older_versions_reject_editors(tmp_path: Path, version: str) -> None:
+    """Require schema 1.3 when editors is configured."""
+    config = _base_config()
+    config["schema_version"] = version
+    config["activities"][0]["editors"] = {"allow": ["Rapid"]}
+    with pytest.raises(ConfigError, match="Schema validation failed"):
+        load_event_config(_write_config(tmp_path, config))
+
+
+@pytest.mark.parametrize(
+    "editors",
+    [
+        {},
+        {"allow": []},
+        {"allow": [" "]},
+        {"allow": "Rapid"},
+        {"allow": ["Rapid"], "disallow": ["JOSM"]},
+        {"only": ["Rapid"]},
+    ],
+)
+def test_invalid_editors_raise(tmp_path: Path, editors: dict[str, Any]) -> None:
+    """Reject empty, blank, mistyped, combined, and unknown editor rules."""
+    config = _base_config()
+    config["schema_version"] = "1.3"
+    config["activities"][0]["editors"] = editors
+    with pytest.raises(ConfigError, match="Schema validation failed"):
+        load_event_config(_write_config(tmp_path, config))
+
+
 def test_wrong_config_type_raises(tmp_path: Path) -> None:
     config = _base_config()
     config["type"] = "project"

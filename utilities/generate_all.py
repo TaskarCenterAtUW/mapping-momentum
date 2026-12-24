@@ -273,6 +273,14 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Reuse event reports and logs that are already complete.",
     )
+    parser.add_argument(
+        "--include-setup-changesets",
+        action="store_true",
+        help=(
+            "Include changesets that imported or merged data into a workspace. "
+            "Reports reused with --resume are not changed."
+        ),
+    )
     args = parser.parse_args(argv)
 
     config_root = ROOT / "configs" / "events"
@@ -298,16 +306,17 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Reusing completed full report for {config['id']}.")
                 continue
             print(f"Generating full report for {config['id']} from {config_path}.")
-            status = run_cli(
-                [
-                    "event",
-                    "--config",
-                    str(config_path),
-                    "--output-dir",
-                    str(full_output_root),
-                    "--quest-answer-log",
-                ]
-            )
+            event_args = [
+                "event",
+                "--config",
+                str(config_path),
+                "--output-dir",
+                str(full_output_root),
+                "--quest-answer-log",
+            ]
+            if args.include_setup_changesets:
+                event_args.append("--include-setup-changesets")
+            status = run_cli(event_args)
             if status != 0:
                 return status
 

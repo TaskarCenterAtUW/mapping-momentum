@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "type": "event",
   "redact_note_content": false,
   "id": "2026-03-03-sclio-goldendale",
@@ -17,6 +17,7 @@
       "project_group_id": "578977ce-2df5-4722-a0e0-dcea9b743d12",
       "workspace_id": 43,
       "environment": "prod",
+      "editors": { "allow": ["AVIV ScoutRoute"] },
       "quest_definition_url": "https://raw.githubusercontent.com/TaskarCenterAtUW/asr-quests/refs/heads/main/quests/prod/SCLIO%20Goldendale%20%2B%20Gorge%20Transit/SCLIO%20Goldendale.json",
       "time_window": {
         "start": "2025-09-03T16:00:00Z",

@@ -1216,6 +1216,31 @@ def test_render_report_exposes_openfreemap_basemap_styles() -> None:
     assert "if (activeGeom) addGeomLayer(activeGeom);" in html
 
 
+def test_report_templates_share_the_accessible_marker_palette() -> None:
+    """Keep the varied map icon colors identical in both report templates."""
+    templates = Path(__file__).resolve().parents[2] / "templates"
+    expected = {
+        "Sidewalks": "#0d6efd",
+        "Crossings": "#fd7e14",
+        "Bus Stops": "#198754",
+        "Curbs": "#dc3545",
+        "Intersections": "#6f42c1",
+        "Street Lamps": "#ffc107",
+    }
+
+    for filename, constant in (
+        ("activity_report.html", "PALETTE"),
+        ("aggregate_report.html", "categoryColors"),
+    ):
+        source = (templates / filename).read_text(encoding="utf-8")
+        block = re.search(rf"const {constant} = \{{(.*?)\}};", source, re.DOTALL)
+        assert block is not None, filename
+        entries = re.findall(
+            r"^\s*'?([A-Za-z ]+?)'?:\s*'(#[0-9a-f]{6})'", block.group(1), re.MULTILINE
+        )
+        assert dict(entries) == expected, filename
+
+
 def test_render_report_map_legend_is_open_and_title_case() -> None:
     """Render the map legend expanded with its title-case label."""
     config = _minimal_config()

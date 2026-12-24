@@ -540,6 +540,10 @@ _CHANGESET_PAGE_LIMIT = 100
 _MAX_CHANGESET_PAGES = 1000
 _CHANGESET_PATH_TMPL = "api/0.6/changeset/{changeset_id}/download"
 _NOTES_PATH = "api/0.6/notes"
+# The OSM notes query defaults to 100 notes and leaves out those closed more
+# than 7 days ago. Ask for its maximum of 10,000 and, with -1, all closed notes.
+_NOTES_LIMIT = 10_000
+_NOTES_CLOSED_DAYS = -1
 
 
 # ---------------------------------------------------------------------------
@@ -648,7 +652,8 @@ def fetch_changesets(
     -------
     list[dict[str, Any]]
         Changeset metadata objects.  Each dict contains at minimum
-        ``"id"`` (int), ``"user"`` (str), ``"uid"`` (int).
+        ``"id"`` (int), ``"user"`` (str), ``"uid"`` (int), and ``"tags"``
+        (dict), which holds ``created_by`` and ``comment`` when present.
 
     Raises
     ------
@@ -719,6 +724,9 @@ def _parse_changeset_list(payload: bytes) -> list[dict[str, Any]]:
                 "uid": int(changeset.attrib["uid"]),
                 "user": changeset.attrib["user"],
                 "created_at": changeset.attrib["created_at"],
+                "tags": {
+                    tag.attrib["k"]: tag.attrib["v"] for tag in changeset.findall("tag")
+                },
             }
             _parse_api_time(item["created_at"])
         except KeyError, ValueError:
@@ -1012,7 +1020,7 @@ def fetch_notes(
     workspace_id: int,
     access_token: str,
 ) -> list[dict[str, Any]]:
-    """Fetch all notes for the workspace.
+    """Fetch open and closed notes for the workspace, up to ``_NOTES_LIMIT``.
 
     Parameters
     ----------
@@ -1043,7 +1051,10 @@ def fetch_notes(
     """
     bbox = fetch_bbox(env, workspace_id, access_token)
     left, bottom, right, top = bbox
-    url = f"{_base_url(env)}/{_NOTES_PATH}?bbox={left},{bottom},{right},{top}"
+    url = (
+        f"{_base_url(env)}/{_NOTES_PATH}?bbox={left},{bottom},{right},{top}"
+        f"&limit={_NOTES_LIMIT}&closed={_NOTES_CLOSED_DAYS}"
+    )
     payload = fetch_bytes(
         url,
         headers=_api_headers(access_token, workspace_id),

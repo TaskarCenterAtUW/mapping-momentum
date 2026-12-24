@@ -92,6 +92,23 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
 
+    event_parser.add_argument(
+        "--include-setup-changesets",
+        action="store_true",
+        help=(
+            "Include changesets that imported or merged data into the "
+            "workspace. They are skipped by default."
+        ),
+    )
+    capture_parser.add_argument(
+        "--include-setup-changesets",
+        action="store_true",
+        help=(
+            "Include changesets that imported or merged data into the "
+            "workspace. They are skipped by default."
+        ),
+    )
+
     aggregate_parser = subparsers.add_parser(
         "aggregate",
         help="Create an aggregate report from existing non-anonymized reports.",
@@ -327,6 +344,9 @@ def _cmd_event(args: argparse.Namespace) -> int:
                 anonymize=anonymize,
                 redact_note_content=redact_note_content,
                 include_quest_answer_log=include_quest_answer_log,
+                include_setup_changesets=bool(
+                    getattr(args, "include_setup_changesets", False)
+                ),
             )
             if getattr(args, "dry_run", False):
                 print(json.dumps(stats, indent=2, ensure_ascii=False))
@@ -491,7 +511,7 @@ def _cmd_capture(args: argparse.Namespace) -> int:
     """Capture raw map, changeset, and notes payloads for an offline fixture."""
     from mm.common.io import write_json
     from mm.config.loader import ConfigError, load_event_config
-    from mm.pipeline import parse_window
+    from mm.pipeline import parse_window, skip_setup_changesets
     from mm.sources.workspace import (
         fetch_bbox,
         fetch_changeset_xml,
@@ -546,6 +566,8 @@ def _cmd_capture(args: argparse.Namespace) -> int:
             )
             (staging_dir / "map.osm").write_bytes(map_bytes)
             changesets = fetch_changesets(env, workspace_id, start, end, access_token)
+            if not args.include_setup_changesets:
+                changesets = skip_setup_changesets(changesets)
             write_json(staging_dir / "changesets.json", changesets)
             for item in changesets:
                 if "id" in item:

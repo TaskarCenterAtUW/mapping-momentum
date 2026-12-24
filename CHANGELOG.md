@@ -6,23 +6,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## [v1.15.0] - 2026-12-14
+## [v1.15.0] - 2026-12-23
 
 ### Changed
 
-- Restyled reports and the landing page to the TDEI design system
+- Counted only AVIV ScoutRoute edits in event reports, leaving out JOSM and Rapid
+- Left workspace import and merge changesets out of reports by default; `--include-setup-changesets` includes them
+- Restyled reports and the landing page to the TDEI design system; category icon colors on report maps are unchanged
 - Removed redundant activity labels, linked report breadcrumbs to the library, prioritized summary metrics, and standardized bar corners
-- Expanded the landing-page map to fill its report card while retaining matching padding
 - Embedded trimmed fonts in each report
+- Expanded the landing-page map to fill its report card while retaining matching padding
 
 ### Added
 
-- Added `utilities/build_report_fonts.py` to rebuild the embedded fonts, with `fonttools` as a dev dependency
 - Added per-year aggregates for 2025 and 2026, grouped by event date
+- Added event config schema 1.3 with an optional `editors` setting to allow or disallow editors by name, with `AVIV ScoutRoute` covering every name the app records; the event template allows AVIV ScoutRoute, Rapid, and JOSM; 1.1 and 1.2 configs still work
+- Added `utilities/build_report_fonts.py` to rebuild the embedded fonts, with `fonttools` as a dev dependency
 
 ### Fixed
 
 - Paged Workspaces changeset queries past the API's 100-changeset limit, which had dropped the oldest changesets from larger events
+- Fixed reports failing when a workspace's import exceeds the 25 MB download limit
+- Raised the note limit from 100 to 10,000 per workspace, and included notes closed more than 7 days ago
 - Removed the deleted Pierce County event from the all-events aggregate
 
 ## [v1.14.0] - 2026-12-08
