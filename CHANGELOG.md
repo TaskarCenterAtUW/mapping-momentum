@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Fixed Panoramax photos missing from picture galleries, map popups, and photo counts, and added photos linked from notes and new features to galleries
 - Paged Workspaces changeset queries past the API's 100-changeset limit, which had dropped the oldest changesets from larger events
 - Fixed reports failing when a workspace's import exceeds the 25 MB download limit
+- Retried dropped connections, timeouts, and temporary server errors, which had ended the whole report run
 - Made contributor names scroll the page to the map when selected, and made them easier to tap
 - Fixed map popups being cut off by the edge of the map in event reports
 - Fixed note popups saying "No version data" instead of showing the note's text, date, and photos

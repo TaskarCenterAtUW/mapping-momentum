@@ -42,7 +42,9 @@ from math import isfinite
 from typing import Any, cast
 
 from mm.common.http import (
+    RETRY_STATUSES,
     HTTPError,
+    IncompleteResponseError,
     ResponseTooLargeError,
     fetch_bytes,
     fetch_json,
@@ -119,6 +121,8 @@ def authenticate(env: str, username: str, password: str) -> str:
     response = post_json(
         f"{base_url}/api/v1/authenticate",
         {"username": username, "password": password},
+        # Logging in only issues a token, so it is safe to repeat.
+        retry=True,
     )
     if not isinstance(response, dict):
         raise ValueError("TDEI authentication response must be a JSON object")
@@ -266,7 +270,12 @@ def _fetch_map_xml(
     url = f"{_base_url(env)}/api/0.6/map?bbox={bbox_str}"
     headers = _api_headers(access_token, workspace_id)
     headers["Accept"] = "application/xml, text/xml, */*"
-    split_error: ET.ParseError | ResponseTooLargeError | HTTPError | None = None
+    # Server errors and truncated tiles are handled below by splitting the area,
+    # so do not also wait and retry them. At the depth where a server error can
+    # no longer be split, a retry is the only recovery left.
+    can_split_server_error = depth < _MAX_MAP_SERVER_ERROR_SPLIT_DEPTH
+    retry_statuses = frozenset({429}) if can_split_server_error else RETRY_STATUSES
+    split_error: ET.ParseError | HTTPError | None = None
     for _ in range(_MAX_MAP_PARSE_ATTEMPTS):
         request_count[0] += 1
         if request_count[0] > _MAX_MAP_REQUESTS:
@@ -281,10 +290,16 @@ def _fetch_map_xml(
                 headers=headers,
                 timeout=_WORKSPACE_REQUEST_TIMEOUT_SECONDS,
                 max_bytes=_MAX_MAP_RESPONSE_BYTES,
+                retry_statuses=retry_statuses,
+                retry_incomplete=False,
             )
         except ResponseTooLargeError as exc:
             split_error = exc
             break
+        except IncompleteResponseError as exc:
+            # Handle this like truncated XML: try again, then split.
+            split_error = exc
+            continue
         except HTTPError as exc:
             # The OSM-compatible endpoint uses 404 for an empty tile.
             if str(exc).startswith("HTTP 404"):
@@ -306,6 +321,7 @@ def _fetch_map_xml(
     assert split_error is not None
     if (
         isinstance(split_error, HTTPError)
+        and not isinstance(split_error, IncompleteResponseError)
         and depth >= _MAX_MAP_SERVER_ERROR_SPLIT_DEPTH
     ):
         raise ValueError(
