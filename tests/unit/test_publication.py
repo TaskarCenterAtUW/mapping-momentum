@@ -439,7 +439,7 @@ def test_prepare_publication_index_uses_explicit_aggregates_and_omits_golden_sam
     assert re.search(r"\.landing-hero h1\s*\{\s*margin: 0;", index)
     assert re.search(
         r"\.landing-hero h1\s*\{[^}]*"
-        r"font-size: clamp\(2rem, 3\.5vw, 3rem\);",
+        r"font-size: clamp\(1\.75rem, 3vw, 2\.15rem\);",
         index,
     )
     assert not re.search(r"\.landing-hero h1\s*\{[^}]*max-width:", index)
@@ -602,6 +602,28 @@ def test_publication_index_embeds_coarse_medians_from_anonymized_stats(
     assert "private-marker-detail" not in index
 
 
+def test_publication_index_shows_questions_answered(tmp_path: Path) -> None:
+    """List each report's questions answered and the total across events."""
+    event_id = "2026-01-01-answers"
+    _ensure_project_version(tmp_path)
+    _event_config(tmp_path, event_id)
+    anonymized_root = tmp_path / "anonymized"
+    relative = f"events/{event_id}/aviv-scoutroute/index.html"
+    _write_anonymized_report(anonymized_root, relative)
+    stats_path = (anonymized_root / relative).with_name("stats.json")
+    stats = json.loads(stats_path.read_text(encoding="utf-8"))
+    stats["changeset_count"] = 7
+    stats["questions_answered"] = [{"category": "Curbs", "total": 1200}, {"total": 34}]
+    stats_path.write_text(json.dumps(stats), encoding="utf-8")
+
+    index = publication._publication_index(tmp_path, anonymized_root)
+
+    assert (
+        '<span class="landing-report-answers">1,234 questions answered</span>' in index
+    )
+    assert "1,234 questions answered / 1 events" in index
+
+
 def test_publication_index_matches_report_map_presentation(
     tmp_path: Path,
 ) -> None:
@@ -631,6 +653,17 @@ def test_publication_index_matches_report_map_presentation(
 
     assert '<div class="map-wrapper">' in index
     assert 'class="section-card landing-section landing-map-card"' in index
+    assert re.search(
+        r"\.landing-map-card\s*\{[^}]*display:\s*flex;[^}]*"
+        r"flex-direction:\s*column;",
+        index,
+    )
+    assert re.search(
+        r"\.landing-map-card\s+\.map-wrapper\s*\{[^}]*"
+        r"flex:\s*1\s+1\s+auto;[^}]*max-height:\s*none;[^}]*"
+        r"margin-bottom:\s*0;",
+        index,
+    )
     assert '<select id="map-style" aria-label="Basemap style">' in index
     assert expected_attribution in normalized_html
     assert ".sr-only {" in index

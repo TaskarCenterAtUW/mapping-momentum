@@ -168,7 +168,9 @@ def _validate_report_contract(
         # Aggregate summary totals exactly reflect the embedded aggregate model.
         expected_summary: dict[str, int] = {
             "Contributors": _stat_count(stats, "contributor_count", relative),
-            "Quest answers": _stat_count(stats, "quest_answer_count", relative),
+            "Questions answered": _stat_count(
+                stats, "questions_answered_count", relative
+            ),
             "Notes": _stat_count(stats, "note_count", relative),
             "New map features": _stat_count(stats, "new_feature_count", relative),
             "Events": _stat_count(stats, "event_count", relative),
@@ -186,7 +188,7 @@ def _validate_report_contract(
             for value in contract.get("eventTotals", [])
         )
         expected_total = _stat_count(
-            stats, "quest_answer_count", relative
+            stats, "questions_answered_count", relative
         ) + _stat_count(stats, "note_count", relative)
         if event_total != expected_total:
             raise PublicationError(
@@ -197,11 +199,9 @@ def _validate_report_contract(
             _displayed_integer(value, f"{relative} contributor total")
             for value in contract.get("contributorTotals", [])
         )
-        expected_attributed_total = expected_total - _stat_count(
-            stats,
-            "unattributed_note_count",
-            relative,
-            default=0,
+        expected_attributed_total = expected_total - sum(
+            _stat_count(stats, field, relative, default=0)
+            for field in ("unattributed_note_count", "unattributed_answer_count")
         )
         if contributor_total != expected_attributed_total:
             raise PublicationError(

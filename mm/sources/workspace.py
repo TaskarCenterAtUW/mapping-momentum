@@ -34,6 +34,7 @@ practical threat; nonetheless the parser is used without any DTD loading.
 from __future__ import annotations
 
 import base64
+import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
@@ -41,7 +42,9 @@ from math import isfinite
 from typing import Any, cast
 
 from mm.common.http import (
+    RETRY_STATUSES,
     HTTPError,
+    IncompleteResponseError,
     ResponseTooLargeError,
     fetch_bytes,
     fetch_json,
@@ -118,6 +121,8 @@ def authenticate(env: str, username: str, password: str) -> str:
     response = post_json(
         f"{base_url}/api/v1/authenticate",
         {"username": username, "password": password},
+        # Logging in only issues a token, so it is safe to repeat.
+        retry=True,
     )
     if not isinstance(response, dict):
         raise ValueError("TDEI authentication response must be a JSON object")
@@ -265,7 +270,12 @@ def _fetch_map_xml(
     url = f"{_base_url(env)}/api/0.6/map?bbox={bbox_str}"
     headers = _api_headers(access_token, workspace_id)
     headers["Accept"] = "application/xml, text/xml, */*"
-    split_error: ET.ParseError | ResponseTooLargeError | HTTPError | None = None
+    # Server errors and truncated tiles are handled below by splitting the area,
+    # so do not also wait and retry them. At the depth where a server error can
+    # no longer be split, a retry is the only recovery left.
+    can_split_server_error = depth < _MAX_MAP_SERVER_ERROR_SPLIT_DEPTH
+    retry_statuses = frozenset({429}) if can_split_server_error else RETRY_STATUSES
+    split_error: ET.ParseError | HTTPError | None = None
     for _ in range(_MAX_MAP_PARSE_ATTEMPTS):
         request_count[0] += 1
         if request_count[0] > _MAX_MAP_REQUESTS:
@@ -280,10 +290,16 @@ def _fetch_map_xml(
                 headers=headers,
                 timeout=_WORKSPACE_REQUEST_TIMEOUT_SECONDS,
                 max_bytes=_MAX_MAP_RESPONSE_BYTES,
+                retry_statuses=retry_statuses,
+                retry_incomplete=False,
             )
         except ResponseTooLargeError as exc:
             split_error = exc
             break
+        except IncompleteResponseError as exc:
+            # Handle this like truncated XML: try again, then split.
+            split_error = exc
+            continue
         except HTTPError as exc:
             # The OSM-compatible endpoint uses 404 for an empty tile.
             if str(exc).startswith("HTTP 404"):
@@ -305,6 +321,7 @@ def _fetch_map_xml(
     assert split_error is not None
     if (
         isinstance(split_error, HTTPError)
+        and not isinstance(split_error, IncompleteResponseError)
         and depth >= _MAX_MAP_SERVER_ERROR_SPLIT_DEPTH
     ):
         raise ValueError(
@@ -505,6 +522,13 @@ UTC = timezone.utc
 # Confirmed from live data: ext:kartaview_url=https://cdn.kartaview.org/…
 PHOTO_TAG_KEY: str = "ext:kartaview_url"
 
+# Tag that holds Panoramax field-photo URLs, which ScoutRoute now uses.
+PANORAMAX_TAG_KEY: str = "ext:street_images"
+
+# Numbered photo tags on features added in the field, e.g. ext:image_url1.
+_IMAGE_URL_TAG_KEY = re.compile(r"ext:image_url\d*")
+_PHOTO_URL = re.compile(r"https?://[^\s\"'<>,\]]+")
+
 # ---------------------------------------------------------------------------
 # Endpoint path templates (assumed — pending confirmation against live API)
 # ---------------------------------------------------------------------------
@@ -532,8 +556,18 @@ PHOTO_TAG_KEY: str = "ext:kartaview_url"
 #         "user": "alice", "uid": 10}, …]
 #
 _CHANGESETS_PATH = "api/0.6/changesets"
+# The OSM changeset query returns at most this many rows per request
+# (``max_changeset_query_limit`` in the Workspaces OSM website settings) and
+# has no offset parameter, so fetch_changesets() pages by moving the upper
+# time bound back to the oldest changeset seen.
+_CHANGESET_PAGE_LIMIT = 100
+_MAX_CHANGESET_PAGES = 1000
 _CHANGESET_PATH_TMPL = "api/0.6/changeset/{changeset_id}/download"
 _NOTES_PATH = "api/0.6/notes"
+# The OSM notes query defaults to 100 notes and leaves out those closed more
+# than 7 days ago. Ask for its maximum of 10,000 and, with -1, all closed notes.
+_NOTES_LIMIT = 10_000
+_NOTES_CLOSED_DAYS = -1
 
 
 # ---------------------------------------------------------------------------
@@ -642,7 +676,8 @@ def fetch_changesets(
     -------
     list[dict[str, Any]]
         Changeset metadata objects.  Each dict contains at minimum
-        ``"id"`` (int), ``"user"`` (str), ``"uid"`` (int).
+        ``"id"`` (int), ``"user"`` (str), ``"uid"`` (int), and ``"tags"``
+        (dict), which holds ``created_by`` and ``comment`` when present.
 
     Raises
     ------
@@ -652,17 +687,57 @@ def fetch_changesets(
     Notes
     -----
     The Workspaces OSM-compatible API returns an XML ``<osm>`` document
-    containing ``<changeset>`` entries.  The ``time`` query parameter uses
-    the inclusive ISO-8601 interval format supported by that API.
+    containing ``<changeset>`` entries.  ``time=T1,T2`` selects changesets
+    closed at or after T1 and created at or before T2, newest first, at most
+    ``_CHANGESET_PAGE_LIMIT`` per request and with no offset parameter.  A
+    full page is followed by another request whose T2 is moved back to the
+    oldest ``created_at`` returned, until a short page arrives.
     """
     t_start_str = _to_utc_str(window_start)
-    t_end_str = _to_utc_str(window_end)
-    url = f"{_base_url(env)}/{_CHANGESETS_PATH}?time={t_start_str},{t_end_str}"
-    payload = fetch_bytes(
-        url,
-        headers=_api_headers(access_token, workspace_id),
-        timeout=_WORKSPACE_REQUEST_TIMEOUT_SECONDS,
-    )
+    headers = _api_headers(access_token, workspace_id)
+    upper = window_end
+    changesets: dict[int, dict[str, Any]] = {}
+
+    for _ in range(_MAX_CHANGESET_PAGES):
+        url = (
+            f"{_base_url(env)}/{_CHANGESETS_PATH}"
+            f"?time={t_start_str},{_to_utc_str(upper)}"
+            f"&limit={_CHANGESET_PAGE_LIMIT}"
+        )
+        payload = fetch_bytes(
+            url, headers=headers, timeout=_WORKSPACE_REQUEST_TIMEOUT_SECONDS
+        )
+        page = _parse_changeset_list(payload)
+        new_items = [item for item in page if item["id"] not in changesets]
+        for item in new_items:
+            changesets[item["id"]] = item
+        if len(page) < _CHANGESET_PAGE_LIMIT:
+            return list(changesets.values())
+        if not new_items:
+            raise RuntimeError(
+                "fetch_changesets: more than "
+                f"{_CHANGESET_PAGE_LIMIT} changesets share a creation second "
+                f"at or before {_to_utc_str(upper)}; cannot page further"
+            )
+        # The API renders created_at to whole seconds but compares against
+        # sub-second database values with ``created_at <= to``. Ask again up
+        # to the end of the oldest second seen; already-seen IDs are deduped.
+        oldest = min(_parse_api_time(item["created_at"]) for item in page)
+        upper = min(upper, oldest + timedelta(seconds=1))
+
+    raise RuntimeError(f"fetch_changesets: stopped after {_MAX_CHANGESET_PAGES} pages")
+
+
+def _parse_api_time(value: str) -> datetime:
+    """Parse an OSM API timestamp such as ``2026-01-20T19:00:00Z``."""
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _parse_changeset_list(payload: bytes) -> list[dict[str, Any]]:
+    """Parse one ``/changesets`` XML response into metadata dicts."""
     root = ET.fromstring(payload)  # noqa: S314 — trusted Workspaces API source
 
     changesets: list[dict[str, Any]] = []
@@ -673,7 +748,11 @@ def fetch_changesets(
                 "uid": int(changeset.attrib["uid"]),
                 "user": changeset.attrib["user"],
                 "created_at": changeset.attrib["created_at"],
+                "tags": {
+                    tag.attrib["k"]: tag.attrib["v"] for tag in changeset.findall("tag")
+                },
             }
+            _parse_api_time(item["created_at"])
         except KeyError, ValueError:
             continue
         changesets.append(item)
@@ -965,7 +1044,7 @@ def fetch_notes(
     workspace_id: int,
     access_token: str,
 ) -> list[dict[str, Any]]:
-    """Fetch all notes for the workspace.
+    """Fetch open and closed notes for the workspace, up to ``_NOTES_LIMIT``.
 
     Parameters
     ----------
@@ -996,7 +1075,10 @@ def fetch_notes(
     """
     bbox = fetch_bbox(env, workspace_id, access_token)
     left, bottom, right, top = bbox
-    url = f"{_base_url(env)}/{_NOTES_PATH}?bbox={left},{bottom},{right},{top}"
+    url = (
+        f"{_base_url(env)}/{_NOTES_PATH}?bbox={left},{bottom},{right},{top}"
+        f"&limit={_NOTES_LIMIT}&closed={_NOTES_CLOSED_DAYS}"
+    )
     payload = fetch_bytes(
         url,
         headers=_api_headers(access_token, workspace_id),
@@ -1216,36 +1298,38 @@ def resolve_way_geometry(
 
 
 # ---------------------------------------------------------------------------
-# KartaView photo extraction
+# KartaView and Panoramax photo extraction
 # ---------------------------------------------------------------------------
 
 
 def extract_photos(
     tags: dict[str, str],
-    photo_tag_key: str = PHOTO_TAG_KEY,
+    photo_tag_key: str | None = None,
 ) -> list[str]:
-    """Extract KartaView field-photo URLs from element tags.
+    """Extract KartaView and Panoramax field-photo URLs from element tags.
 
-    Looks up *photo_tag_key* in *tags* and returns a single-item list
-    containing the URL if present, or an empty list.
+    Reads every known photo tag, or only *photo_tag_key* when given. A tag may
+    hold one URL or a JSON list of URLs.
 
     Parameters
     ----------
     tags:
         OSM tag dict from an element or a version snapshot.
     photo_tag_key:
-        The tag key used by AVIV ScoutRoute to store photo URLs.
-        Defaults to :data:`PHOTO_TAG_KEY`.  Override to test with
-        alternative keys.
+        A single tag key to read instead of the known photo tags.
 
     Returns
     -------
     list[str]
-        Zero or one photo URL.
-
-    Notes
-    -----
-    The exact tag key is assumed pending confirmation from the TDEI API.
+        Distinct photo URLs in tag order.
     """
-    url = tags.get(photo_tag_key)
-    return [url] if url else []
+    if photo_tag_key is not None:
+        keys = [photo_tag_key]
+    else:
+        image_keys = sorted(key for key in tags if _IMAGE_URL_TAG_KEY.fullmatch(key))
+        keys = [PHOTO_TAG_KEY, PANORAMAX_TAG_KEY, *image_keys]
+    return list(
+        dict.fromkeys(
+            url for key in keys for url in _PHOTO_URL.findall(tags.get(key, ""))
+        )
+    )

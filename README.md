@@ -120,4 +120,14 @@ Aggregates are defined in `configs/aggregates/<id>.json` with an `id`, `title`, 
 
 Set `"publish": false` to exclude an event from generation, aggregates, and the public index. Set `"redact_note_content": true` to hide note text in anonymized event and aggregate reports; full reports retain it. Optional report content includes `pictures`, `quotes`, `slideshow_url`, and `video_url`, at event or report scope.
 
+Changesets that import or merge data into a workspace are skipped by default. Pass `--include-setup-changesets` to `event`, `capture`, or `generate_all.py` to include them.
+
+To count only certain editors, set `"schema_version": "1.3"` and add `editors` to an activity with either `allow` or `disallow`:
+
+```json
+"editors": { "allow": ["AVIV ScoutRoute"] }
+```
+
+Names match the start of the changeset's `created_by` tag, ignoring case and version, so `Rapid` covers `Rapid 2.5.6` and `AVIV ScoutRoute` covers its Android and iOS apps, including edits recorded under its other names, `GoInfoGame` and `GIG`. Notes have no editor and are always kept.
+
 Reports are self-contained with respect to event data, but maps and remote media require internet access.

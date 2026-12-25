@@ -576,6 +576,44 @@ def test_render_report_activity_region_replaces_redundant_header() -> None:
     assert '<span class="metric-label">Notes</span>' in html
 
 
+def test_render_report_reports_breadcrumb_links_to_library() -> None:
+    """Link the Reports breadcrumb to the report library."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert (
+        '<li><a href="https://taskarcenteratuw.github.io/mapping-momentum/">'
+        "Reports</a></li>"
+    ) in html
+
+
+def test_render_report_omits_redundant_activity_pill() -> None:
+    """Avoid repeating the activity label in the report hero."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert '<span class="report-pill">' not in html
+
+
+def test_render_report_summary_cards_follow_requested_order() -> None:
+    """Keep summary metrics in the requested reading order."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+    labels = (
+        "Questions answered",
+        "Contributors",
+        "Changesets",
+        "Notes",
+        "New map features",
+    )
+
+    positions = [
+        html.index(f'<span class="metric-label">{label}</span>') for label in labels
+    ]
+
+    assert positions == sorted(positions)
+
+
 def test_render_report_description_matches_full_copy() -> None:
     config = _minimal_config()
     rendered = render_report(_sample_stats(), config, config["activities"][0])
@@ -747,7 +785,18 @@ def test_render_report_breakdowns_use_reference_tables() -> None:
     assert 'class="question-table"' in html
     assert "Times answered" in html
     assert 'class="bar-track bar-track--contributors"' in html
-    assert re.search(r'<rect width="100(?:\.0+)?" height="14"', html)
+    assert re.search(
+        r'<span class="bar-fill" style="width: 100(?:\.0+)?%;"></span>',
+        html,
+    )
+    assert re.search(
+        r"\.bar-fill\s*\{[^}]*border-radius:\s*inherit;",
+        html,
+    )
+    assert re.search(
+        r"\.bar-track\s*\{[^}]*overflow:\s*visible;",
+        html,
+    )
 
 
 def test_render_report_showcase_section_absent_when_no_photos() -> None:
@@ -847,24 +896,29 @@ def test_render_report_gallery_photo_controls_overlay_image() -> None:
         None,
     )
     locate_style = re.search(r"\.location-photo-locate\s*\{([^}]*)\}", html)
+    label_style = re.search(
+        r"\.location-photo-marker,\s*\.location-photo-provider\s*\{([^}]*)\}", html
+    )
 
+    assert label_style is not None
+    assert "background: color-mix(" in label_style.group(1)
+    assert "var(--mm-surface-strong) 75%" in label_style.group(1)
+    assert "color: var(--mm-text);" in label_style.group(1)
+    assert "font-size: 0.75rem;" in label_style.group(1)
     assert item_style is not None
     assert "aspect-ratio: 4 / 3;" in item_style.group(1)
     assert marker_style is not None
     assert "top: 0.35rem;" in marker_style.group(1)
     assert "left: 0.35rem;" in marker_style.group(1)
-    assert "color: var(--mm-text);" in marker_style.group(1)
-    assert (
-        "text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.76);"
-    ) in marker_style.group(1)
     assert provider_style is not None
     assert "right: 0.35rem;" in provider_style
     assert "min-height: 24px;" in provider_style
     assert "display: flex;" in provider_style
-    assert "color: var(--mm-text);" in provider_style
+    assert ".location-photo-provider::after" in html
     assert locate_style is not None
     assert "top: 0.3rem;" in locate_style.group(1)
     assert "right: 0.3rem;" in locate_style.group(1)
+    assert "var(--mm-surface-strong) 75%" in locate_style.group(1)
     assert "providerLink.textContent = photo.provider;" in html
     assert "locateButton.innerHTML = mapPinIcon();" in html
     assert "providerLink.textContent = 'View on ' + photo.provider;" not in html
@@ -873,34 +927,37 @@ def test_render_report_gallery_photo_controls_overlay_image() -> None:
     assert ".location-photo-image[hidden]" in html
 
 
+def test_render_report_photo_source_labels_have_room() -> None:
+    """Keep the photo source label and its arrow whole at every screen width."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert "repeat(auto-fill, minmax(144px, 1fr))" in html
+    assert "max-width: calc(100% - 0.7rem);" in html
+    assert "max-width: calc(100% - 0.5rem);" in html
+
+
 def test_render_report_popup_photo_controls_overlay_image() -> None:
+    """Match popup photo labels to the gallery on thumbnails wide enough to read."""
     html = render_report(
         _sample_stats(), _minimal_config(), _minimal_config()["activities"][0]
     )
-    marker_style = re.search(r"\.mm-popup-photo-marker\s*\{([^}]*)\}", html)
-    provider_style = next(
-        (
-            rule
-            for rule in re.findall(r"\.mm-popup-photo-provider\s*\{([^}]*)\}", html)
-            if "right: 0.2rem;" in rule
-        ),
-        None,
+    item_style = re.search(r"\.mm-popup-photo-item\s*\{([^}]*)\}", html)
+    pill_style = re.search(
+        r"\.mm-popup-photo-marker, \.mm-popup-photo-provider, "
+        r"\.mm-popup-photo-locate\s*\{([^}]*)\}",
+        html,
     )
-    locate_style = re.search(r"\.mm-popup-photo-locate\s*\{([^}]*)\}", html)
 
-    assert marker_style is not None
-    assert "top: 0.2rem;" in marker_style.group(1)
-    assert "left: 0.2rem;" in marker_style.group(1)
-    assert "color: var(--mm-text);" in marker_style.group(1)
-    assert (
-        "text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.76);"
-    ) in marker_style.group(1)
-    assert provider_style is not None
-    assert "bottom: 0.2rem;" in provider_style
-    assert "text-decoration: underline;" in provider_style
-    assert locate_style is not None
-    assert "top: 0.15rem;" in locate_style.group(1)
-    assert "right: 0.15rem;" in locate_style.group(1)
+    assert item_style is not None
+    assert "width: 128px;" in item_style.group(1)
+    assert pill_style is not None
+    assert "var(--mm-surface-strong) 75%" in pill_style.group(1)
+    assert "color: var(--mm-text);" in pill_style.group(1)
+    assert ".mm-popup-photo-marker { top: 0.25rem; left: 0.25rem;" in html
+    assert "right: 0.25rem; bottom: 0.25rem; display: flex;" in html
+    assert "top: 0.25rem; right: 0.25rem; z-index: 2;" in html
+    assert ".mm-popup-photo-provider::after" in html
     assert "tags['ext:kartaview_url']" in html
     assert "tags['ext:street_images']" in html
     assert 'class="mm-popup-photo-provider"' in html
@@ -1040,6 +1097,136 @@ def test_render_report_contributor_rows_focus_matching_markers() -> None:
     assert "map.fitBounds(bounds, { padding: 48, maxZoom: 14 });" in html
 
 
+def test_render_report_note_popup_shows_text_date_and_photos() -> None:
+    """Show note content even though notes have no author or edit history."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert "((m.kind === 'note' || m.user || markerPhotoEntries.length > 0) ? {" in html
+    assert "text: m.kind === 'note' ? m.text : ''" in html
+    assert "addPhotoLinks(version.text);" in html
+    assert "(m.kind === 'note' ? 'Added' : 'Edited')" in html
+    assert "if (v.user || m.kind !== 'note') {" in html
+    assert "esc(noteText)" in html
+
+
+def test_render_report_labels_uncategorized_photos_like_the_legend() -> None:
+    """Label photos of items without a category "Uncategorized"."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert "(m.category || 'Uncategorized')" in html
+    assert "(marker.category || 'Uncategorized')" in html
+    assert "'Map feature'" not in html
+
+
+def test_render_report_create_tag_matches_features_created() -> None:
+    """Tag new items in popups with the Features Created blue, not the note teal."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert ".mm-popup-kind--create { background: #586ab5; }" in html
+    assert ".bar-track--features { color: #586ab5; }" in html
+
+
+def test_render_report_choice_bars_stand_out_in_both_themes() -> None:
+    """Use a darker teal on light backgrounds and a lighter one on dark."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert "    .bar-track--choices { color: #3b8a8c; }" in html
+    assert ':root[data-theme="dark"] .bar-track--choices { color: #59c3c8; }' in html
+
+
+def test_report_templates_do_not_skip_heading_levels() -> None:
+    """Start at level 1 and never go down more than one level at a time."""
+    templates = Path(__file__).resolve().parents[2] / "templates"
+    for name in ("activity_report.html", "aggregate_report.html", "main_index.html"):
+        source = (templates / name).read_text(encoding="utf-8")
+        levels = [int(level) for level in re.findall(r"<h([1-6])[ >]", source)]
+        assert levels[0] == 1, name
+        assert levels.count(1) == 1, name
+        for previous, current in zip(levels, levels[1:], strict=False):
+            assert current <= previous + 1, name
+
+
+def test_report_templates_scroll_to_map_for_contributor() -> None:
+    """Bring the map into view when a contributor name is selected."""
+    templates = Path(__file__).resolve().parents[2] / "templates"
+    for name in ("activity_report.html", "aggregate_report.html"):
+        source = (templates / name).read_text(encoding="utf-8")
+        helper = source.split("function focusContributorOnMap(", 1)[1].split(
+            "new maplibregl.LngLatBounds()", 1
+        )[0]
+        assert "scrollIntoView({ block: 'nearest' })" in helper, name
+
+
+def test_render_report_contributor_buttons_meet_target_size() -> None:
+    """Keep contributor name buttons at least 24px in both directions."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+    button_style = re.search(r"\.contributor-map-button\s*\{([^}]*)\}", html)
+
+    assert button_style is not None
+    assert "min-width: 24px;" in button_style.group(1)
+    assert "min-height: 24px;" in button_style.group(1)
+
+
+def test_render_report_shifts_map_to_show_whole_popup() -> None:
+    """Pan without zooming when a popup opens or changes size."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+    helper = html.split("function keepPopupInView(", 1)[1].split(
+        "function openMarkerPopup(", 1
+    )[0]
+
+    assert "map.panBy([dx, dy]" in helper
+    assert "zoom:" not in helper
+    assert "box.scrollTop = 0;" in helper
+    assert "max-height: min(420px, var(--mm-popup-max-height, 420px));" in html
+    assert html.count("keepPopupInView(popup, 3);") == 3
+    assert "keepPopupInView(activeMarkerPopup, 3);" in html
+
+
+def test_render_report_map_opens_with_every_marker_in_view() -> None:
+    """Fit the starting map view to all markers instead of a fixed zoom."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert "initialBounds.extend([marker.lon, marker.lat]);" in html
+    assert "mapOptions.bounds = initialBounds;" in html
+    assert "mapOptions.fitBoundsOptions = { padding: 48, maxZoom: 14 };" in html
+
+
+def test_render_report_gallery_accepts_panoramax_on_any_host() -> None:
+    """Recognize Panoramax photos by picture path and include every photo source."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert "PANORAMAX_PICTURE_PATH.test(url.pathname) ||" in html
+    assert "apiUrl.origin + '/api/pictures/' + apiPicture[1] + '/thumb.jpg'" in html
+    assert "imageUrlTagValues(markerTags)" in html
+    assert "if (marker.kind === 'note') addPhotos(marker.text);" in html
+
+
+def test_render_report_defines_panoramax_path_before_question_galleries() -> None:
+    """Set the pattern before the galleries use it, so the script keeps running."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    definition = html.index("var PANORAMAX_PICTURE_PATH =")
+    question_galleries = html.index("document.querySelectorAll('.q-gallery[data-tag]')")
+    assert definition < question_galleries
+
+
+def test_render_report_contributor_bars_follow_the_theme() -> None:
+    """Use the theme's primary color so the bars stay visible in dark mode."""
+    config = _minimal_config()
+    html = render_report(_sample_stats(), config, config["activities"][0])
+
+    assert ".bar-track--contributors { color: var(--mm-primary); }" in html
+
+
 def test_render_report_popup_scrolls_inside_its_surface() -> None:
     """Keep long marker popup content scrolling inside one background surface."""
     config = _minimal_config()
@@ -1050,7 +1237,7 @@ def test_render_report_popup_scrolls_inside_its_surface() -> None:
     assert any("overflow: hidden;" in rule for rule in popup_surface_rules)
     assert not any("overflow-y: auto;" in rule for rule in popup_surface_rules)
     assert any(
-        "max-height: 420px;" in rule and "overflow-y: auto;" in rule
+        "max-height: min(420px," in rule and "overflow-y: auto;" in rule
         for rule in popup_content_rules
     )
 
@@ -1165,6 +1352,67 @@ def test_render_report_exposes_openfreemap_basemap_styles() -> None:
         assert f"https://tiles.openfreemap.org/styles/{style}" in html
     assert "map.setStyle(styleUrl, { diff: false });" in html
     assert "if (activeGeom) addGeomLayer(activeGeom);" in html
+
+
+def test_report_templates_share_the_accessible_marker_palette() -> None:
+    """Keep the varied map icon colors identical in both report templates."""
+    templates = Path(__file__).resolve().parents[2] / "templates"
+    expected = {
+        "Sidewalks": "#0d6efd",
+        "Crossings": "#fd7e14",
+        "Bus Stops": "#198754",
+        "Curbs": "#dc3545",
+        "Intersections": "#6f42c1",
+        "Street Lamps": "#ffc107",
+    }
+
+    for filename, constant in (
+        ("activity_report.html", "PALETTE"),
+        ("aggregate_report.html", "categoryColors"),
+    ):
+        source = (templates / filename).read_text(encoding="utf-8")
+        block = re.search(rf"const {constant} = \{{(.*?)\}};", source, re.DOTALL)
+        assert block is not None, filename
+        entries = re.findall(
+            r"^\s*'?([A-Za-z ]+?)'?:\s*'(#[0-9a-f]{6})'", block.group(1), re.MULTILINE
+        )
+        assert dict(entries) == expected, filename
+
+
+def test_report_templates_share_the_uncategorized_marker_color() -> None:
+    """Draw uncategorized map icons in the same gray in both report templates."""
+    templates = Path(__file__).resolve().parents[2] / "templates"
+    event = (templates / "activity_report.html").read_text(encoding="utf-8")
+    aggregate = (templates / "aggregate_report.html").read_text(encoding="utf-8")
+
+    assert "if (!cat) return '#5f647a';" in event
+    assert re.search(
+        r"return category\s*\? 'hsl\(' [^;]*?\s: '#5f647a';", aggregate, re.DOTALL
+    )
+
+
+def test_render_report_labels_blank_quest_category_uncategorized() -> None:
+    """Label quest types without a category the same way as the map legend."""
+    config = _minimal_config()
+    stats = _sample_stats()
+    stats["quest_type_breakdown"] = [{"category": "", "count": 3, "photo_count": 0}]
+    html = render_report(stats, config, config["activities"][0])
+
+    assert html.count("<td>Uncategorized</td>") == 2
+    assert "<td>(unknown)</td>" not in html
+
+
+def test_report_templates_share_the_note_marker_color() -> None:
+    """Draw notes in one teal everywhere, distinct from uncategorized items."""
+    templates = Path(__file__).resolve().parents[2] / "templates"
+    event = (templates / "activity_report.html").read_text(encoding="utf-8")
+    aggregate = (templates / "aggregate_report.html").read_text(encoding="utf-8")
+    controls = (templates / "report_theme_controls.js").read_text(encoding="utf-8")
+
+    assert "kind === 'note' ? '#479fa1'" in event
+    assert ".mm-popup-kind--note { background: #479fa1; color: #1a1e3d; }" in event
+    assert "if (marker.kind === 'note') return '#479fa1';" in aggregate
+    assert 'appendItem("Notes", "#479fa1", "cross")' in controls
 
 
 def test_render_report_map_legend_is_open_and_title_case() -> None:

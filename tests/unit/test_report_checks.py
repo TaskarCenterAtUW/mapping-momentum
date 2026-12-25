@@ -255,13 +255,13 @@ def _aggregate_contract() -> dict[str, Any]:
         "exportFilename": "sample-aggregate.html",
         "summary": {
             "Contributors": "2",
-            "Quest answers": "5",
+            "Questions answered": "5",
             "Notes": "3",
             "New map features": "4",
             "Events": "2",
         },
         "eventTotals": ["3", "5"],
-        "contributorTotals": ["4", "3"],
+        "contributorTotals": ["4", "2"],
         "resourceUrls": [],
     }
 
@@ -471,7 +471,8 @@ def test_snapshot_check_reconciles_aggregate_totals(
     stats: dict[str, Any] = {
         "report_type": "aggregate",
         "contributor_count": 2,
-        "quest_answer_count": 5,
+        "questions_answered_count": 5,
+        "unattributed_answer_count": 1,
         "note_count": 3,
         "unattributed_note_count": 1,
         "new_feature_count": 4,

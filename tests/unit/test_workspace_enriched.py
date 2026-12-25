@@ -57,6 +57,7 @@ fetch_changesets / fetch_changeset_xml / fetch_notes:
 from __future__ import annotations
 
 import base64
+import json
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from math import isclose
@@ -701,6 +702,20 @@ def test_extract_photos_present_returns_url() -> None:
     assert extract_photos(tags) == ["https://example.com/photo.jpg"]
 
 
+def test_extract_photos_reads_panoramax_tags() -> None:
+    """Collect Panoramax photos from street image and numbered image tags."""
+    first = "https://photos.example/api/pictures/1/hd.jpg"
+    second = "https://photos.example/api/pictures/2/hd.jpg"
+    third = "https://photos.example/api/pictures/3/hd.jpg"
+    tags = {
+        "ext:street_images": json.dumps([first, second]),
+        "ext:image_url1": third,
+        "ext:image_url2": first,
+    }
+
+    assert extract_photos(tags) == [first, second, third]
+
+
 def test_extract_photos_custom_key() -> None:
     tags = {"my_photo": "https://example.com/img.png"}
     assert extract_photos(tags, photo_tag_key="my_photo") == [
@@ -726,11 +741,13 @@ def test_fetch_changesets_constructs_correct_url() -> None:
             "user": "alice",
             "uid": 10,
             "created_at": "2026-01-20T19:00:00Z",
+            "tags": {"created_by": "Rapid 2.5.6"},
         }
     ]
     body = (
         b'<osm><changeset id="100" uid="10" user="alice" '
-        b'created_at="2026-01-20T19:00:00Z"/></osm>'
+        b'created_at="2026-01-20T19:00:00Z">'
+        b'<tag k="created_by" v="Rapid 2.5.6"/></changeset></osm>'
     )
 
     with _mock_fetch_bytes(body) as mock_fb:
@@ -754,6 +771,63 @@ def test_fetch_changesets_sends_auth_headers() -> None:
     headers = mock_fb.call_args[1]["headers"]
     encoded = base64.b64encode(b"931:mykey").decode("ascii")
     assert headers["Authorization"] == f"Basic {encoded}"
+
+
+def _changeset_page(ids_and_times: list[tuple[int, str]]) -> bytes:
+    rows = "".join(
+        f'<changeset id="{cid}" uid="1" user="u" created_at="{ts}"/>'
+        for cid, ts in ids_and_times
+    )
+    return f"<osm>{rows}</osm>".encode()
+
+
+def test_fetch_changesets_requests_page_limit() -> None:
+    t_start = datetime(2026, 1, 20, 18, 0, 0, tzinfo=UTC)
+    t_end = datetime(2026, 1, 21, 4, 0, 0, tzinfo=UTC)
+    with _mock_fetch_bytes(b"<osm/>") as mock_fb:
+        fetch_changesets("prod", 931, t_start, t_end, "key123")
+    assert mock_fb.call_count == 1
+    assert "limit=100" in mock_fb.call_args[0][0]
+
+
+def test_fetch_changesets_pages_past_the_100_cap() -> None:
+    t_start = datetime(2026, 5, 14, 10, 0, 0, tzinfo=UTC)
+    t_end = datetime(2026, 5, 16, 17, 0, 0, tzinfo=UTC)
+    # Newest first, one changeset per minute: ids 250..151, then 151..101.
+    newest = [
+        (cid, f"2026-05-15T{(cid - 100) // 60 + 10:02d}:{(cid - 100) % 60:02d}:00Z")
+        for cid in range(250, 150, -1)
+    ]
+    # Second page repeats id 151 (same second, inclusive bound) and goes on.
+    older = [
+        (cid, f"2026-05-15T{(cid - 100) // 60 + 10:02d}:{(cid - 100) % 60:02d}:00Z")
+        for cid in range(151, 100, -1)
+    ]
+    pages = [_changeset_page(newest), _changeset_page(older)]
+
+    with patch("mm.sources.workspace.fetch_bytes", side_effect=pages) as mock_fb:
+        result = fetch_changesets("prod", 77, t_start, t_end, "key")
+
+    assert sorted(item["id"] for item in result) == list(range(101, 251))
+    first_url = mock_fb.call_args_list[0][0][0]
+    second_url = mock_fb.call_args_list[1][0][0]
+    assert "time=2026-05-14T10:00:00Z,2026-05-16T17:00:00Z" in first_url
+    # Oldest on page one is id 151 at 10:51:00; ask up to one second later
+    # because created_at is stored with sub-second precision.
+    assert "time=2026-05-14T10:00:00Z,2026-05-15T10:51:01Z" in second_url
+
+
+def test_fetch_changesets_stops_when_paging_cannot_progress() -> None:
+    t_start = datetime(2026, 5, 14, 10, 0, 0, tzinfo=UTC)
+    t_end = datetime(2026, 5, 16, 17, 0, 0, tzinfo=UTC)
+    same_second = _changeset_page(
+        [(cid, "2026-05-15T12:00:00Z") for cid in range(200, 100, -1)]
+    )
+    with (
+        patch("mm.sources.workspace.fetch_bytes", return_value=same_second),
+        pytest.raises(RuntimeError, match="share a creation second"),
+    ):
+        fetch_changesets("prod", 77, t_start, t_end, "key")
 
 
 # ---------------------------------------------------------------------------
@@ -800,6 +874,22 @@ def test_fetch_notes_constructs_correct_url() -> None:
     assert "api/0.6/notes" in call_url
     assert "bbox=-122.5,49.0,-122.4,49.1" in call_url
     assert mock_fb.call_args.kwargs["timeout"] == 120
+
+
+def test_fetch_notes_overrides_default_limit_and_closed_cutoff() -> None:
+    """Ask for more than 100 notes, including those closed long ago."""
+    bbox = {
+        "min_lon": -122.5,
+        "min_lat": 49.0,
+        "max_lon": -122.4,
+        "max_lat": 49.1,
+    }
+    with _mock_fetch_json(bbox), _mock_fetch_bytes(b"<osm/>") as mock_fb:
+        fetch_notes("prod", 931, "key123")
+
+    query = mock_fb.call_args[0][0].partition("?")[2].split("&")
+    assert "limit=10000" in query
+    assert "closed=-1" in query
 
 
 def test_fetch_notes_sends_auth_headers() -> None:

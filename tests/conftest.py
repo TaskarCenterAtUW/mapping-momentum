@@ -22,3 +22,9 @@ def pytest_collection_modifyitems(
         for item in items:
             if "integration" in item.keywords:
                 item.add_marker(skip_integration)
+
+
+@pytest.fixture(autouse=True)
+def _no_retry_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep HTTP retries from sleeping in any test."""
+    monkeypatch.setattr("mm.common.http.sleep", lambda _seconds: None)
